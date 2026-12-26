@@ -1,0 +1,23 @@
+# Secrets & Environment Variables (NEVER commit!)
+.env
+backend/.env
+
+# Unwanted / Raw PDFs (already extracted into .md files)
+*.pdf
+recb_knowledge_base/pdfs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+backend/data/
+
+# Node / Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db

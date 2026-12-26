@@ -1,0 +1,9 @@
+# Dept Electrical
+- **Source URL:** https://recb.ac.in/EE-About.aspx
+- **Category:** Departments
+
+---
+
+### About Department
+
+The Electrical Engineering Department, Rajkiya Engineering College, Bijnor offers B.Tech. programme in Electrical Engineering (EE). The programmes are designed and updated keeping in view the constantly changing industrial needs, skills to be developed, and challenges emerging out of new research. The programmes are well – received by the industry and academia as well. The department emphasizes towards imparting quality education, rigorous teaching-learning, hands-on expertise and helping students to shape their all-round personality. The Department with its strong pool of faculty, well-developed laboratories, latest software and hardware facilities, contributes to develop life-long learning skills to its graduate students. The department is actively involved in funded research projects apart from offering design, analysis and testing based consultancy work to relevant industries. The Electrical Engineering programme is very well equipped with laboratory facilities and constantly upgrading available hardware and software to create conducive teaching-learning, and research / testing environment leading to a great opportunity to learn and progress in different technical domains. Some of the faculty members have obtained their Ph.D. from NITs and IITs, whereas some are undergoing their doctoral research. The areas of Electrical Engineering Department are - Power Electronics & Drives, Power Systems Engineering, Electrical Machines, Switchgear & Protection, High Voltage Engineering, Control System & Instrumentation, Electrical Networks and Electrical measurements. The Department offers four year B.Tech Programme to the sanctioned intake of 60 undergraduates. Lateral entry seats available in the department are 12.

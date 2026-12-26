@@ -1,0 +1,10 @@
+.env
+backend/.env
+.git
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/data
+recb.pdf
+RECB_Chatbot_Data_Checklist.pdf
+recb_knowledge_base/pdfs

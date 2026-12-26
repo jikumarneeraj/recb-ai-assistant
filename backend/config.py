@@ -1,0 +1,22 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+KB_DIR = BASE_DIR / "recb_knowledge_base"
+UPLOADED_NOTICES_DIR = KB_DIR / "uploaded_notices"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_EMBED_MODEL = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001").strip()
+ENABLE_GEMINI_EMBEDDINGS = os.getenv("ENABLE_GEMINI_EMBEDDINGS", "false").strip().lower() == "true"
+
+AGENTROUTER_API_KEY = os.getenv("AGENTROUTER_API_KEY", "").strip()
+AGENTROUTER_BASE_URL = os.getenv("AGENTROUTER_BASE_URL", "https://agentrouter.org/v1").strip()
+AGENTROUTER_MODEL = os.getenv("AGENTROUTER_MODEL", "gpt-4o-mini").strip()
+
+ADMIN_KEY = os.getenv("ADMIN_KEY", "").strip()
+GOOGLE_SHEET_WEBHOOK_URL = os.getenv("GOOGLE_SHEET_WEBHOOK_URL", "").strip()

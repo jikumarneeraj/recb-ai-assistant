@@ -1,0 +1,906 @@
+{
+  "college": "Rajkiya Engineering College, Bijnor",
+  "website": "https://recb.ac.in/",
+  "extracted_at": "2026-12-22T01:39:45",
+  "summary": {
+    "web_pages_extracted": 37,
+    "pdfs_downloaded": 54,
+    "pdfs_text_extracted": 32,
+    "pdfs_scanned_needing_ocr": 22,
+    "college_provided_files": 13,
+    "uploaded_notices_count": 3
+  },
+  "web_pages": [
+    {
+      "file": "web_pages/01_about_college.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/AboutCollege.aspx",
+      "chars": 1480,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/02_vision_mission.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/VisionMission.aspx",
+      "chars": 1618,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/03_contact_feedback.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/Feedback.aspx",
+      "chars": 388,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/04_affiliation.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/Affiliation.aspx",
+      "chars": 975,
+      "pdfs_linked": 14
+    },
+    {
+      "file": "web_pages/05_nirf.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/NIRF.aspx",
+      "chars": 410,
+      "pdfs_linked": 4
+    },
+    {
+      "file": "web_pages/06_rti.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/Right_to_Information.aspx",
+      "chars": 500,
+      "pdfs_linked": 2
+    },
+    {
+      "file": "web_pages/07_brochure.md",
+      "category": "Overview",
+      "source_url": "https://recb.ac.in/Brochure.aspx",
+      "chars": 4549,
+      "pdfs_linked": 13
+    },
+    {
+      "file": "web_pages/08_director.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/Director.aspx",
+      "chars": 3222,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/09_deans.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/Deans.aspx",
+      "chars": 524,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/10_registrar.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/Registrar.aspx",
+      "chars": 201,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/11_board_of_governors.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/BoardofGovernors.aspx",
+      "chars": 1728,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/12_academic_committee.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/AcademicCommittee.aspx",
+      "chars": 4421,
+      "pdfs_linked": 11
+    },
+    {
+      "file": "web_pages/13_proctorial_board.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/ProctorialBoard.aspx",
+      "chars": 693,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/14_finance_account_officer.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/FinanceAccountOfficer.aspx",
+      "chars": 270,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/15_dean_academics_message.md",
+      "category": "Academics",
+      "source_url": "https://recb.ac.in/MessageDeanAcademics.aspx",
+      "chars": 2689,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/16_fee_structure.md",
+      "category": "Fees",
+      "source_url": "https://recb.ac.in/FeeStructure.aspx",
+      "chars": 616,
+      "pdfs_linked": 8
+    },
+    {
+      "file": "web_pages/17_all_notices.md",
+      "category": "Notices",
+      "source_url": "https://recb.ac.in/AllNotice.aspx",
+      "chars": 2202,
+      "pdfs_linked": 22
+    },
+    {
+      "file": "web_pages/18_all_news.md",
+      "category": "Notices",
+      "source_url": "https://recb.ac.in/AllNews.aspx",
+      "chars": 2696,
+      "pdfs_linked": 24
+    },
+    {
+      "file": "web_pages/19_examination_result.md",
+      "category": "Academics",
+      "source_url": "https://recb.ac.in/Examination.aspx",
+      "chars": 1133,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/20_dept_civil.md",
+      "category": "Departments",
+      "source_url": "https://recb.ac.in/Civil-About.aspx",
+      "chars": 1272,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/21_dept_electrical.md",
+      "category": "Departments",
+      "source_url": "https://recb.ac.in/EE-About.aspx",
+      "chars": 1863,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/22_dept_it.md",
+      "category": "Departments",
+      "source_url": "https://recb.ac.in/IT-About.aspx",
+      "chars": 765,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/23_dept_applied_science.md",
+      "category": "Departments",
+      "source_url": "https://recb.ac.in/AS-About.aspx",
+      "chars": 1457,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/24_placements.md",
+      "category": "Placements",
+      "source_url": "https://recb.ac.in/Placements.aspx",
+      "chars": 710,
+      "pdfs_linked": 10
+    },
+    {
+      "file": "web_pages/25_tpo_message.md",
+      "category": "Placements",
+      "source_url": "https://recb.ac.in/TPOMessage.aspx",
+      "chars": 2035,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/26_recruiting_partners.md",
+      "category": "Placements",
+      "source_url": "https://recb.ac.in/RecruitingPartners.aspx",
+      "chars": 254,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/27_students_internship.md",
+      "category": "Placements",
+      "source_url": "https://recb.ac.in/StudentsInternship.aspx",
+      "chars": 422,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/28_hostels_mess.md",
+      "category": "Campus",
+      "source_url": "https://recb.ac.in/Hostels.aspx",
+      "chars": 3461,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/29_central_library.md",
+      "category": "Campus",
+      "source_url": "https://recb.ac.in/CentralLibrary.aspx",
+      "chars": 2081,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/30_scholarship_cell.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/ScholarshipCell.aspx",
+      "chars": 919,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/31_anti_ragging.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/AntiRagging.aspx",
+      "chars": 911,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/32_grievance_cell.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/GrievanceCell.aspx",
+      "chars": 395,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/33_women_cell.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/Women-Cell.aspx",
+      "chars": 5487,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/34_sc_st_cell.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/SC-ST-Cell.aspx",
+      "chars": 2382,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/35_startup_cell.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/StartupCell.aspx",
+      "chars": 1674,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/36_literary_club.md",
+      "category": "Support",
+      "source_url": "https://recb.ac.in/LiteraryClub.aspx",
+      "chars": 693,
+      "pdfs_linked": 0
+    },
+    {
+      "file": "web_pages/37_iqac.md",
+      "category": "Governance",
+      "source_url": "https://recb.ac.in/InternalQualityAssuranceCell.aspx",
+      "chars": 779,
+      "pdfs_linked": 0
+    }
+  ],
+  "pdfs": [
+    {
+      "pdf_file": "pdfs/MandatoryDisclosure.pdf",
+      "text_file": "pdf_texts/MandatoryDisclosure.md",
+      "category": "Overview",
+      "label": "MandatoryDisclosure",
+      "source_url": "https://recb.ac.in/pdf/MandatoryDisclosure.pdf",
+      "pages": 10,
+      "size_bytes": 436818,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/RECB_Bylaws.pdf",
+      "text_file": null,
+      "category": "Governance",
+      "label": "RECB_Bylaws",
+      "source_url": "https://recb.ac.in/pdf/RECB-bylaws.pdf",
+      "pages": 22,
+      "size_bytes": 5413024,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/AKTU_BTech_Ordinance.pdf",
+      "text_file": "pdf_texts/AKTU_BTech_Ordinance.md",
+      "category": "Academics",
+      "label": "AKTU_BTech_Ordinance",
+      "source_url": "https://recb.ac.in/pdf/AKTUBTechOrdinance.pdf",
+      "pages": 21,
+      "size_bytes": 839088,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/AKTU_Grace_Rules_2021.pdf",
+      "text_file": "pdf_texts/AKTU_Grace_Rules_2021.md",
+      "category": "Academics",
+      "label": "AKTU_Grace_Rules_2021",
+      "source_url": "https://recb.ac.in/pdf/AKTUGraceRules2021.pdf",
+      "pages": 5,
+      "size_bytes": 2568300,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/AKTU_UFM_Rule.pdf",
+      "text_file": "pdf_texts/AKTU_UFM_Rule.md",
+      "category": "Academics",
+      "label": "AKTU_UFM_Rule",
+      "source_url": "https://recb.ac.in/pdf/AKTUUFMRULE.pdf",
+      "pages": 6,
+      "size_bytes": 1571978,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/AKTU_Challenge_Evaluation_Rules.pdf",
+      "text_file": "pdf_texts/AKTU_Challenge_Evaluation_Rules.md",
+      "category": "Academics",
+      "label": "AKTU_Challenge_Evaluation_Rules",
+      "source_url": "https://recb.ac.in/pdf/AKTUChallengeEvaluationRules.pdf",
+      "pages": 3,
+      "size_bytes": 872445,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/Student_No_Dues_Form.pdf",
+      "text_file": null,
+      "category": "Forms",
+      "label": "Student_No_Dues_Form",
+      "source_url": "https://recb.ac.in/pdf/StudentNoDuesfrom.pdf",
+      "pages": 1,
+      "size_bytes": 371620,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/Medical_Certificate_Format.pdf",
+      "text_file": "pdf_texts/Medical_Certificate_Format.md",
+      "category": "Forms",
+      "label": "Medical_Certificate_Format",
+      "source_url": "https://recb.ac.in/pdf/FORMAT%20FOR%20MEDICAL%20CERRIFICATE.pdf",
+      "pages": 1,
+      "size_bytes": 84198,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/12340notice_09222023.pdf",
+      "text_file": "pdf_texts/12340notice_09222023.md",
+      "category": "Overview",
+      "label": "12340notice_09222023.pdf",
+      "source_url": "https://recb.ac.in/News_content/12340notice_09222023.pdf",
+      "pages": 4,
+      "size_bytes": 357251,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/05125notice_07152023.PDF",
+      "text_file": "pdf_texts/05125notice_07152023.md",
+      "category": "Overview",
+      "label": "05125notice_07152023.PDF",
+      "source_url": "https://recb.ac.in/News_content/05125notice_07152023.PDF",
+      "pages": 3,
+      "size_bytes": 217812,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/24214notice_07062023.PDF",
+      "text_file": "pdf_texts/24214notice_07062023.md",
+      "category": "Overview",
+      "label": "24214notice_07062023.PDF",
+      "source_url": "https://recb.ac.in/News_content/24214notice_07062023.PDF",
+      "pages": 3,
+      "size_bytes": 220052,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/02421notice_07062023.PDF",
+      "text_file": "pdf_texts/02421notice_07062023.md",
+      "category": "Overview",
+      "label": "02421notice_07062023.PDF",
+      "source_url": "https://recb.ac.in/News_content/02421notice_07062023.PDF",
+      "pages": 3,
+      "size_bytes": 217107,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/10313notice_07062023.PDF",
+      "text_file": "pdf_texts/10313notice_07062023.md",
+      "category": "Overview",
+      "label": "10313notice_07062023.PDF",
+      "source_url": "https://recb.ac.in/News_content/10313notice_07062023.PDF",
+      "pages": 3,
+      "size_bytes": 218029,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/00013notice_07062023.PDF",
+      "text_file": "pdf_texts/00013notice_07062023.md",
+      "category": "Overview",
+      "label": "00013notice_07062023.PDF",
+      "source_url": "https://recb.ac.in/News_content/00013notice_07062023.PDF",
+      "pages": 3,
+      "size_bytes": 234191,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/44122notice_07062023.PDF",
+      "text_file": "pdf_texts/44122notice_07062023.md",
+      "category": "Overview",
+      "label": "44122notice_07062023.PDF",
+      "source_url": "https://recb.ac.in/News_content/44122notice_07062023.PDF",
+      "pages": 3,
+      "size_bytes": 232795,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/34145notice_05122026.pdf",
+      "text_file": "pdf_texts/34145notice_05122026.md",
+      "category": "Overview",
+      "label": "34145notice_05122026.pdf",
+      "source_url": "https://recb.ac.in/News_content/34145notice_05122026.pdf",
+      "pages": 5,
+      "size_bytes": 28038,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/20335notice_04032026.pdf",
+      "text_file": "pdf_texts/20335notice_04032026.md",
+      "category": "Overview",
+      "label": "20335notice_04032026.pdf",
+      "source_url": "https://recb.ac.in/News_content/20335notice_04032026.pdf",
+      "pages": 7,
+      "size_bytes": 286204,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/RTI-Act.pdf",
+      "text_file": "pdf_texts/RTI-Act.md",
+      "category": "Overview",
+      "label": "(download/view)",
+      "source_url": "https://recb.ac.in/Pdf/RTI-Act.pdf",
+      "pages": 23,
+      "size_bytes": 398502,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/rules.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "(download/view)",
+      "source_url": "https://recb.ac.in/Pdf/rules.pdf",
+      "pages": 4,
+      "size_bytes": 818176,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/50534notice_08182026.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Guest Faculty Walk-In Interview: IT Department :",
+      "source_url": "https://recb.ac.in/News_content/50534notice_08182026.pdf",
+      "pages": 1,
+      "size_bytes": 280985,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/31032notice_07202026.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Admission Notice 2026-27 :",
+      "source_url": "https://recb.ac.in/News_content/31032notice_07202026.pdf",
+      "pages": 8,
+      "size_bytes": 2310792,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/40052notice_02092023.pdf",
+      "text_file": "pdf_texts/40052notice_02092023.md",
+      "category": "Overview",
+      "label": "40052notice_02092023.pdf",
+      "source_url": "https://recb.ac.in/News_content/40052notice_02092023.pdf",
+      "pages": 50,
+      "size_bytes": 13152021,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/04112notice_08182026.pdf",
+      "text_file": "pdf_texts/04112notice_08182026.md",
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/04112notice_08182026.pdf",
+      "pages": 2,
+      "size_bytes": 499605,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/41524notice_08182026.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/41524notice_08182026.pdf",
+      "pages": 1,
+      "size_bytes": 280985,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/23302notice_07282026.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/23302notice_07282026.pdf",
+      "pages": 1,
+      "size_bytes": 445132,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/15011notice_07202026.pdf",
+      "text_file": "pdf_texts/15011notice_07202026.md",
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/15011notice_07202026.pdf",
+      "pages": 1,
+      "size_bytes": 92118,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/05021notice_07202026.pdf",
+      "text_file": "pdf_texts/05021notice_07202026.md",
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/05021notice_07202026.pdf",
+      "pages": 1,
+      "size_bytes": 91330,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/15013notice_02022023.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/15013notice_02022023.pdf",
+      "pages": 1,
+      "size_bytes": 80634,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/41333notice_11122022.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/41333notice_11122022.pdf",
+      "pages": 2,
+      "size_bytes": 889055,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/15322notice_11052022.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/15322notice_11052022.pdf",
+      "pages": 1,
+      "size_bytes": 986051,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/14131notice_11012022.pdf",
+      "text_file": null,
+      "category": "Overview",
+      "label": "Click Here",
+      "source_url": "https://recb.ac.in/News_content/14131notice_11012022.pdf",
+      "pages": 1,
+      "size_bytes": 314775,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/33203notice_07042025.pdf",
+      "text_file": null,
+      "category": "Fees",
+      "label": "33203notice_07042025.pdf",
+      "source_url": "https://recb.ac.in/News_content/33203notice_07042025.pdf",
+      "pages": 1,
+      "size_bytes": 435004,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/51425notice_08132024.pdf",
+      "text_file": null,
+      "category": "Fees",
+      "label": "51425notice_08132024.pdf",
+      "source_url": "https://recb.ac.in/News_content/51425notice_08132024.pdf",
+      "pages": 1,
+      "size_bytes": 510182,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/50452notice_07142022.pdf",
+      "text_file": null,
+      "category": "Fees",
+      "label": "50452notice_07142022.pdf",
+      "source_url": "https://recb.ac.in/News_content/50452notice_07142022.pdf",
+      "pages": 1,
+      "size_bytes": 429181,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/50003notice_06292022.pdf",
+      "text_file": null,
+      "category": "Fees",
+      "label": "50003notice_06292022.pdf",
+      "source_url": "https://recb.ac.in/News_content/50003notice_06292022.pdf",
+      "pages": 1,
+      "size_bytes": 1122013,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/34410notice_10212022.pdf",
+      "text_file": "pdf_texts/34410notice_10212022.md",
+      "category": "Notices",
+      "label": "34410notice_10212022.pdf",
+      "source_url": "https://recb.ac.in/News_content/34410notice_10212022.pdf",
+      "pages": 7,
+      "size_bytes": 2224111,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/45431notice_10212022.pdf",
+      "text_file": "pdf_texts/45431notice_10212022.md",
+      "category": "Notices",
+      "label": "45431notice_10212022.pdf",
+      "source_url": "https://recb.ac.in/News_content/45431notice_10212022.pdf",
+      "pages": 2,
+      "size_bytes": 458264,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/24410notice_08042022.pdf",
+      "text_file": "pdf_texts/24410notice_08042022.md",
+      "category": "Notices",
+      "label": "24410notice_08042022.pdf",
+      "source_url": "https://recb.ac.in/News_content/24410notice_08042022.pdf",
+      "pages": 2,
+      "size_bytes": 1235623,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/51500notice_08042022.pdf",
+      "text_file": null,
+      "category": "Notices",
+      "label": "51500notice_08042022.pdf",
+      "source_url": "https://recb.ac.in/News_content/51500notice_08042022.pdf",
+      "pages": 1,
+      "size_bytes": 1025342,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/13241notice_03172021.pdf",
+      "text_file": "pdf_texts/13241notice_03172021.md",
+      "category": "Notices",
+      "label": "13241notice_03172021.pdf",
+      "source_url": "https://recb.ac.in/News_content/13241notice_03172021.pdf",
+      "pages": 1,
+      "size_bytes": 134473,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/52233notice_07042020.pdf",
+      "text_file": null,
+      "category": "Notices",
+      "label": "52233notice_07042020.pdf",
+      "source_url": "https://recb.ac.in/News_content/52233notice_07042020.pdf",
+      "pages": 1,
+      "size_bytes": 181164,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/52315notice_05202020.pdf",
+      "text_file": "pdf_texts/52315notice_05202020.md",
+      "category": "Notices",
+      "label": "52315notice_05202020.pdf",
+      "source_url": "https://recb.ac.in/News_content/52315notice_05202020.pdf",
+      "pages": 1,
+      "size_bytes": 339664,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/20402notice_07142026.pdf",
+      "text_file": "pdf_texts/20402notice_07142026.md",
+      "category": "Notices",
+      "label": "20402notice_07142026.pdf",
+      "source_url": "https://recb.ac.in/News_content/20402notice_07142026.pdf",
+      "pages": 1,
+      "size_bytes": 141517,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/24211notice_07142026.pdf",
+      "text_file": null,
+      "category": "Notices",
+      "label": "24211notice_07142026.pdf",
+      "source_url": "https://recb.ac.in/News_content/24211notice_07142026.pdf",
+      "pages": 2,
+      "size_bytes": 738371,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/25421notice_07142026.pdf",
+      "text_file": null,
+      "category": "Notices",
+      "label": "25421notice_07142026.pdf",
+      "source_url": "https://recb.ac.in/News_content/25421notice_07142026.pdf",
+      "pages": 1,
+      "size_bytes": 687352,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/52341notice_06122026.pdf",
+      "text_file": null,
+      "category": "Notices",
+      "label": "52341notice_06122026.pdf",
+      "source_url": "https://recb.ac.in/News_content/52341notice_06122026.pdf",
+      "pages": 1,
+      "size_bytes": 323940,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/55425notice_06122026.pdf",
+      "text_file": "pdf_texts/55425notice_06122026.md",
+      "category": "Notices",
+      "label": "55425notice_06122026.pdf",
+      "source_url": "https://recb.ac.in/News_content/55425notice_06122026.pdf",
+      "pages": 2,
+      "size_bytes": 499605,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/32533notice_06042026.pdf",
+      "text_file": "pdf_texts/32533notice_06042026.md",
+      "category": "Notices",
+      "label": "32533notice_06042026.pdf",
+      "source_url": "https://recb.ac.in/News_content/32533notice_06042026.pdf",
+      "pages": 40,
+      "size_bytes": 10360469,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/35500notice_06042026.pdf",
+      "text_file": "pdf_texts/35500notice_06042026.md",
+      "category": "Notices",
+      "label": "35500notice_06042026.pdf",
+      "source_url": "https://recb.ac.in/News_content/35500notice_06042026.pdf",
+      "pages": 39,
+      "size_bytes": 10310679,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/03144notice_07182026.pdf",
+      "text_file": "pdf_texts/03144notice_07182026.md",
+      "category": "Placements",
+      "label": "03144notice_07182026.pdf",
+      "source_url": "https://recb.ac.in/News_content/03144notice_07182026.pdf",
+      "pages": 3,
+      "size_bytes": 1114642,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/34302notice_08022023.pdf",
+      "text_file": "pdf_texts/34302notice_08022023.md",
+      "category": "Placements",
+      "label": "34302notice_08022023.pdf",
+      "source_url": "https://recb.ac.in/News_content/34302notice_08022023.pdf",
+      "pages": 2,
+      "size_bytes": 79087,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/32312notice_07072022.pdf",
+      "text_file": "pdf_texts/32312notice_07072022.md",
+      "category": "Placements",
+      "label": "32312notice_07072022.pdf",
+      "source_url": "https://recb.ac.in/News_content/32312notice_07072022.pdf",
+      "pages": 4,
+      "size_bytes": 584666,
+      "is_scanned_needs_ocr": false
+    },
+    {
+      "pdf_file": "pdfs/25533notice_06292022.pdf",
+      "text_file": null,
+      "category": "Placements",
+      "label": "25533notice_06292022.pdf",
+      "source_url": "https://recb.ac.in/News_content/25533notice_06292022.pdf",
+      "pages": 4,
+      "size_bytes": 499527,
+      "is_scanned_needs_ocr": true
+    },
+    {
+      "pdf_file": "pdfs/02104notice_06292022.pdf",
+      "text_file": null,
+      "category": "Placements",
+      "label": "02104notice_06292022.pdf",
+      "source_url": "https://recb.ac.in/News_content/02104notice_06292022.pdf",
+      "pages": 3,
+      "size_bytes": 357335,
+      "is_scanned_needs_ocr": true
+    }
+  ],
+  "college_provided": [
+    {
+      "file": "college_provided/00_master_college_facts.md",
+      "category": "Master Index",
+      "source": "Compiled from all verified REC Bijnor records"
+    },
+    {
+      "file": "college_provided/01_official_contact_matrix.md",
+      "category": "Overview / Contacts",
+      "source": "User + Official Letterhead"
+    },
+    {
+      "file": "college_provided/02_academic_calendar_odd_2026_27.md",
+      "category": "Academics",
+      "source": "Ref. No. REC/Acad./479 (14/09/2026)"
+    },
+    {
+      "file": "college_provided/03_fee_structure_2026_27.md",
+      "category": "Fees",
+      "source": "Ref. No. REC/Acad./F.S./2026-27/464 (09/06/2026)"
+    },
+    {
+      "file": "college_provided/04_class_timetable_odd_2026_27.md",
+      "category": "Academics / Time Table",
+      "source": "Official Time-Table CSV (Odd Sem 2026-27)"
+    },
+    {
+      "file": "college_provided/05_faculty_directory_hods.md",
+      "category": "Departments / Faculty",
+      "source": "User + Odd Sem 2026-27 Time-Table"
+    },
+    {
+      "file": "college_provided/06_library_and_campus_facilities.md",
+      "category": "Campus / Facilities",
+      "source": "User verified details"
+    },
+    {
+      "file": "college_provided/07_admission_seats_and_docs.md",
+      "category": "Admission",
+      "source": "User verified details"
+    },
+    {
+      "file": "college_provided/08_hostel_rules_and_scholarship.md",
+      "category": "Campus / Hostel & Scholarship",
+      "source": "User verified details"
+    },
+    {
+      "file": "college_provided/09_student_processes_wifi_and_leave.md",
+      "category": "Support / Student Processes",
+      "source": "User verified details"
+    },
+    {
+      "file": "college_provided/10_clubs_and_cells.md",
+      "category": "Support / Clubs",
+      "source": "User verified details"
+    },
+    {
+      "file": "college_provided/04b_subject_faculty_master_index.md",
+      "category": "Academics / Faculty & Subjects",
+      "source": "Compiled from Odd Sem 2026-27 Time-Table"
+    },
+    {
+      "file": "college_provided/11_recb_official_document_ocr.md",
+      "category": "Official Document / Complete 39-Page OCR",
+      "source": "recb.pdf (All 39 pages)"
+    }
+  ],
+  "uploaded_notices": [
+    {
+      "file": "uploaded_notices/20_dec_2026_placed_student_data_2026-27.md",
+      "title": "20 dec 2026 Placed Student data",
+      "category": "Placement",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-22T05:37:27"
+    },
+    {
+      "file": "uploaded_notices/12_sep_2026_placed_students_2026-27.md",
+      "title": "12 sep 2026 placed students",
+      "category": "Placement",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-22T05:38:55"
+    },
+    {
+      "file": "uploaded_notices/20_dec_2026_placement_data_2026-27.md",
+      "title": "20 dec 2026 placement data",
+      "category": "Placement",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-22T06:19:28"
+    }
+  ]
+}

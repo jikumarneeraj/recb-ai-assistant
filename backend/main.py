@@ -1,0 +1,524 @@
+import csv
+import hashlib
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import requests
+
+try:
+    import fitz  # PyMuPDF
+except ImportError:
+    fitz = None
+
+try:
+    from PyPDF2 import PdfReader
+except ImportError:
+    PdfReader = None
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from config import (
+    ADMIN_KEY,
+    AGENTROUTER_API_KEY,
+    DATA_DIR,
+    GEMINI_API_KEY,
+    GOOGLE_SHEET_WEBHOOK_URL,
+    KB_DIR,
+    UPLOADED_NOTICES_DIR,
+)
+from llm_client import LLMRouter
+from rag_engine import HybridRAGEngine, get_smart_fallback_response
+
+app = FastAPI(title="REC Bijnor High-Accuracy Chatbot API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+rag = HybridRAGEngine()
+llm = LLMRouter()
+
+
+class ChatRequest(BaseModel):
+    message: str
+    history: List[Dict[str, str]] = []
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    provider: str
+    confidence: float
+    sources: List[Dict[str, str]]
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "total_chunks": len(rag.chunks),
+        "total_docs": len({c.source_file for c in rag.chunks}),
+        "embeddings_enabled": rag.has_embeddings,
+        "gemini_configured": bool(GEMINI_API_KEY and not GEMINI_API_KEY.startswith("your_")),
+        "agentrouter_configured": bool(AGENTROUTER_API_KEY and not AGENTROUTER_API_KEY.startswith("your_")),
+    }
+
+
+@app.post("/api/reload-kb")
+def reload_kb():
+    stats = rag.reload_index()
+    return {"status": "reloaded", "kb_stats": stats}
+
+
+GREETING_PATTERNS = {
+    "hi", "hello", "hey", "hii", "hiii", "namaste", "good morning",
+    "good afternoon", "good evening", "hola", "greetings",
+}
+THANKS_PATTERNS = {"thanks", "thank you", "thankyou", "thx", "ty"}
+IDENTITY_PATTERNS = {"who are you", "what can you do", "help", "about you"}
+
+
+def handle_conversational_intent(query: str) -> Optional[ChatResponse]:
+    cleaned = re.sub(r"[^a-z0-9\s]", "", query.lower()).strip()
+    if cleaned in GREETING_PATTERNS:
+        return ChatResponse(
+            answer=(
+                "Hello! Welcome to the **Rajkiya Engineering College, Bijnor** Official AI Assistant.\n\n"
+                "How can I help you today? You can ask me about:\n"
+                "- **Admissions & Seat Matrix** (2026-27)\n"
+                "- **Fee Structure & Scholarships**\n"
+                "- **Academic Calendar & Class Timetables**\n"
+                "- **Departments, HODs & Faculty Contacts**\n"
+                "- **Hostel, Mess, Central Library & Campus Facilities**\n"
+                "- **Placements, Clubs & Student Processes**"
+            ),
+            provider="greeting_handler",
+            confidence=1.0,
+            sources=[],
+        )
+    if cleaned in THANKS_PATTERNS:
+        return ChatResponse(
+            answer="You're welcome! Feel free to ask if you have any other questions about REC Bijnor.",
+            provider="greeting_handler",
+            confidence=1.0,
+            sources=[],
+        )
+    if cleaned in IDENTITY_PATTERNS:
+        return ChatResponse(
+            answer=(
+                "I am the official AI Assistant for **Rajkiya Engineering College, Bijnor** (AKTU College Code: 735). "
+                "I answer questions strictly from verified college records and direct you to the appropriate college office whenever official confirmation is needed."
+            ),
+            provider="greeting_handler",
+            confidence=1.0,
+            sources=[],
+        )
+    return None
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+def chat(req: ChatRequest):
+    query = req.message.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+
+    conv_reply = handle_conversational_intent(query)
+    if conv_reply is not None:
+        return conv_reply
+
+    hits, best_score = rag.retrieve(query, top_k=10)
+
+    # Confidence Gatekeeper: if retrieval match is weak, do NOT guess
+    if not hits or not rag.is_confident(best_score):
+        return ChatResponse(
+            answer=get_smart_fallback_response(query),
+            provider="verified_contact_fallback",
+            confidence=round(best_score, 3),
+            sources=[],
+        )
+
+    context_blocks = []
+    seen_sources = []
+    seen_files = set()
+    for chunk, score in hits:
+        context_blocks.append(chunk.text)
+        if chunk.source_file not in seen_files:
+            seen_files.add(chunk.source_file)
+            seen_sources.append({
+                "title": chunk.source_label,
+                "file": chunk.source_file,
+                "group": chunk.folder_group,
+            })
+
+    context_text = "\n\n---\n\n".join(context_blocks)
+
+    try:
+        answer, provider = llm.generate(query, context_text, req.history)
+    except RuntimeError as e:
+        # Graceful fallback even if API keys aren't set yet
+        answer = (
+            f"**Note:** LLM API keys are not configured (`{e}`).\n\n"
+            + get_smart_fallback_response(query)
+        )
+        provider = "offline_fallback"
+
+    return ChatResponse(
+        answer=answer,
+        provider=provider,
+        confidence=round(best_score, 3),
+        sources=seen_sources[:4],
+    )
+
+
+class FeedbackRequest(BaseModel):
+    feedback_type: str  # "normal" or "wrong_answer"
+    feedback_text: Optional[str] = ""
+    question: Optional[str] = ""
+    bot_response: Optional[str] = ""
+    name: Optional[str] = ""
+    email: Optional[str] = ""
+
+
+@app.post("/api/feedback")
+def submit_feedback(req: FeedbackRequest):
+    ftype = req.feedback_type.strip().lower()
+    if ftype not in {"normal", "wrong_answer"}:
+        raise HTTPException(status_code=400, detail="Invalid feedback type.")
+
+    ftext = (req.feedback_text or "").strip()
+    qtext = (req.question or "").strip()
+    rtext = (req.bot_response or "").strip()
+
+    if ftype == "normal" and not ftext:
+        raise HTTPException(status_code=400, detail="Please enter your feedback.")
+    if ftype == "wrong_answer" and (not qtext or not rtext):
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide both the question asked and the chatbot response.",
+        )
+
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    name = (req.name or "").strip()
+    email = (req.email or "").strip()
+
+    # Save local CSV backup
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    csv_path = DATA_DIR / "feedback_log.csv"
+    write_header = not csv_path.exists()
+    with csv_path.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        if write_header:
+            writer.writerow(["Timestamp", "Type", "Name", "Email", "Feedback", "Question", "Bot_Response"])
+        writer.writerow([timestamp, ftype, name, email, ftext, qtext, rtext])
+
+    sheet_synced = False
+    if GOOGLE_SHEET_WEBHOOK_URL:
+        try:
+            resp = requests.post(
+                GOOGLE_SHEET_WEBHOOK_URL,
+                json={
+                    "timestamp": timestamp,
+                    "type": ftype,
+                    "name": name,
+                    "email": email,
+                    "feedback": ftext,
+                    "question": qtext,
+                    "bot_response": rtext,
+                },
+                timeout=10,
+            )
+            sheet_synced = resp.status_code in (200, 201, 302)
+        except Exception as e:
+            print(f"[Feedback] Google Sheet webhook error: {e}")
+
+    return {
+        "status": "submitted",
+        "sheet_synced": sheet_synced,
+        "message": "Thank you! Your feedback has been recorded.",
+    }
+
+
+@app.get("/api/notices")
+def list_uploaded_notices():
+    UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
+    files = sorted(UPLOADED_NOTICES_DIR.glob("*.md"), reverse=True)
+    notices = []
+    for f in files:
+        first_line = f.read_text(encoding="utf-8", errors="ignore").splitlines()[0] if f.stat().st_size > 0 else f.stem
+        notices.append({
+            "filename": f.name,
+            "title": first_line.lstrip("# ").strip(),
+            "size_bytes": f.stat().st_size,
+            "modified_at": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds"),
+        })
+    return {"notices": notices, "total_docs": len({c.source_file for c in rag.chunks})}
+
+
+class TextUploadRequest(BaseModel):
+    title: str
+    content: str
+    category: str = "LinkedIn / Notice"
+    session: Optional[str] = None
+    source_url: Optional[str] = None
+
+
+@app.post("/api/upload-text")
+def upload_text_notice(
+    req: TextUploadRequest,
+    x_admin_key: Optional[str] = Header(None),
+):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    extracted_text = req.content.strip()
+    if len(extracted_text) < 15:
+        raise HTTPException(status_code=400, detail="Content is too short.")
+
+    UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
+    notice_title = req.title.strip() or "LinkedIn Post"
+    session_tag = (req.session or "").strip()
+    norm_body = re.sub(r"\s+", " ", extracted_text.lower()).strip()
+    content_hash = hashlib.sha256(norm_body.encode("utf-8")).hexdigest()[:16]
+
+    for existing_md in UPLOADED_NOTICES_DIR.glob("*.md"):
+        try:
+            existing_raw = existing_md.read_text(encoding="utf-8", errors="ignore")
+            if f"**Content-Hash:** `{content_hash}`" in existing_raw:
+                return {
+                    "status": "duplicate_skipped",
+                    "file": f"uploaded_notices/{existing_md.name}",
+                    "title": notice_title,
+                    "kb_stats": {
+                        "total_chunks": len(rag.chunks),
+                        "total_docs": len({c.source_file for c in rag.chunks}),
+                    },
+                }
+        except Exception:
+            continue
+
+    slug_base = re.sub(r"[^a-zA-Z0-9_-]+", "_", f"{notice_title}_{session_tag}".strip("_")).lower()
+    md_filename = f"{slug_base}.md"
+    md_path = UPLOADED_NOTICES_DIR / md_filename
+    action = "updated" if md_path.exists() else "created"
+
+    src_label = req.source_url.strip() if req.source_url else "Admin Text / LinkedIn Paste"
+    session_line = f"- **Academic Session / Year:** {session_tag}\n" if session_tag else ""
+    enriched_section = llm.enrich_uploaded_document(extracted_text, notice_title, req.category, session_tag)
+    enriched_block = f"\n\n---\n\n## Structured Summary & Searchable Entities\n\n{enriched_section}" if enriched_section else ""
+
+    md_content = (
+        f"# {notice_title}\n"
+        f"- **Source:** {src_label}\n"
+        f"- **Category:** {req.category}\n"
+        f"{session_line}"
+        f"- **Content-Hash:** `{content_hash}`\n"
+        f"- **Uploaded At:** {datetime.now().isoformat(timespec='seconds')}\n\n"
+        f"---\n\n"
+        f"{extracted_text}"
+        f"{enriched_block}\n"
+    )
+    md_path.write_text(md_content, encoding="utf-8")
+    stats = rag.reload_index()
+    return {
+        "status": action,
+        "file": f"uploaded_notices/{md_filename}",
+        "title": notice_title,
+        "chars_extracted": len(extracted_text),
+        "kb_stats": stats,
+    }
+
+
+@app.post("/api/upload-notice")
+async def upload_notice(
+    file: UploadFile = File(...),
+    title: Optional[str] = Form(None),
+    category: Optional[str] = Form("Notice"),
+    session: Optional[str] = Form(None),
+    x_admin_key: Optional[str] = Header(None),
+):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided.")
+
+    ext = Path(file.filename).suffix.lower()
+    image_exts = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+    if ext not in {".pdf", ".md", ".txt", ".csv"} and ext not in image_exts:
+        raise HTTPException(
+            status_code=400,
+            detail="Supported formats: .pdf, .png, .jpg, .jpeg, .webp, .md, .txt, .csv",
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
+    pdfs_dir = KB_DIR / "pdfs"
+    pdfs_dir.mkdir(parents=True, exist_ok=True)
+
+    safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", Path(file.filename).stem).strip("_") or "notice"
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    notice_title = (title or Path(file.filename).stem).strip()
+    ocr_used = False
+
+    if ext in image_exts:
+        try:
+            extracted_text = llm.ocr_images([(raw_bytes, image_exts[ext])])
+            ocr_used = True
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Image OCR failed: {e}")
+    elif ext == ".pdf":
+        saved_pdf = pdfs_dir / f"{timestamp}_{safe_stem}.pdf"
+        saved_pdf.write_bytes(raw_bytes)
+        pages = []
+        if fitz is not None:
+            doc = fitz.open(saved_pdf)
+            for idx, page in enumerate(doc, start=1):
+                ptxt = page.get_text("text").strip()
+                if ptxt:
+                    pages.append(f"### Page {idx}\n\n{ptxt}")
+            extracted_text = "\n\n".join(pages).strip()
+            # Automatic Vision OCR fallback for scanned PDFs
+            if len(extracted_text) < 30:
+                img_pages = []
+                for idx in range(min(len(doc), 10)):
+                    pix = doc[idx].get_pixmap(dpi=180)
+                    img_pages.append((pix.tobytes("png"), "image/png"))
+                doc.close()
+                try:
+                    extracted_text = llm.ocr_images(img_pages)
+                    ocr_used = True
+                except Exception as e:
+                    raise HTTPException(status_code=500, detail=f"Scanned PDF OCR failed: {e}")
+            else:
+                doc.close()
+        elif PdfReader is not None:
+            reader = PdfReader(str(saved_pdf))
+            for idx, page in enumerate(reader.pages, start=1):
+                ptxt = (page.extract_text() or "").strip()
+                if ptxt:
+                    pages.append(f"### Page {idx}\n\n{ptxt}")
+            extracted_text = "\n\n".join(pages).strip()
+            if len(extracted_text) < 30:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Scanned PDF detected, but PyMuPDF (fitz) is needed to render pages for OCR. Run with python -m uvicorn.",
+                )
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail="PDF parser not installed. Run: pip install PyMuPDF",
+            )
+    else:
+        extracted_text = raw_bytes.decode("utf-8", errors="ignore").strip()
+
+    session_tag = (session or "").strip()
+    norm_body = re.sub(r"\s+", " ", extracted_text.lower()).strip()
+    content_hash = hashlib.sha256(norm_body.encode("utf-8")).hexdigest()[:16]
+
+    # Content-based duplicate check across existing uploaded notices
+    for existing_md in UPLOADED_NOTICES_DIR.glob("*.md"):
+        try:
+            existing_raw = existing_md.read_text(encoding="utf-8", errors="ignore")
+            if f"**Content-Hash:** `{content_hash}`" in existing_raw:
+                return {
+                    "status": "duplicate_skipped",
+                    "ocr_used": ocr_used,
+                    "file": f"uploaded_notices/{existing_md.name}",
+                    "title": notice_title,
+                    "session": session_tag or None,
+                    "chars_extracted": len(extracted_text),
+                    "kb_stats": {
+                        "total_chunks": len(rag.chunks),
+                        "total_docs": len({c.source_file for c in rag.chunks}),
+                    },
+                }
+            # Also compare body text for older files that predate Content-Hash
+            parts = existing_raw.split("---\n\n", 1)
+            if len(parts) > 1:
+                old_body = parts[1].split("\n\n---\n\n## Structured Summary", 1)[0]
+                if re.sub(r"\s+", " ", old_body.lower()).strip() == norm_body:
+                    return {
+                        "status": "duplicate_skipped",
+                        "ocr_used": ocr_used,
+                        "file": f"uploaded_notices/{existing_md.name}",
+                        "title": notice_title,
+                        "session": session_tag or None,
+                        "chars_extracted": len(extracted_text),
+                        "kb_stats": {
+                            "total_chunks": len(rag.chunks),
+                            "total_docs": len({c.source_file for c in rag.chunks}),
+                        },
+                    }
+        except Exception:
+            continue
+
+    slug_base = re.sub(r"[^a-zA-Z0-9_-]+", "_", f"{notice_title}_{session_tag}".strip("_")).lower()
+    md_filename = f"{slug_base}.md"
+    md_path = UPLOADED_NOTICES_DIR / md_filename
+    action = "updated" if md_path.exists() else "created"
+
+    session_line = f"- **Academic Session / Year:** {session_tag}\n" if session_tag else ""
+    enriched_section = llm.enrich_uploaded_document(extracted_text, notice_title, category or "Notice", session_tag)
+    enriched_block = f"\n\n---\n\n## Structured Summary & Searchable Entities\n\n{enriched_section}" if enriched_section else ""
+
+    md_content = (
+        f"# {notice_title}\n"
+        f"- **Source:** Uploaded Admin Notice ({file.filename})\n"
+        f"- **Category:** {category}\n"
+        f"{session_line}"
+        f"- **Content-Hash:** `{content_hash}`\n"
+        f"- **Uploaded At:** {datetime.now().isoformat(timespec='seconds')}\n\n"
+        f"---\n\n"
+        f"{extracted_text}"
+        f"{enriched_block}\n"
+    )
+    md_path.write_text(md_content, encoding="utf-8")
+
+    # Update manifest.json (replace entry if same file updated)
+    manifest_path = KB_DIR / "manifest.json"
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            existing_list = [
+                x for x in manifest.get("uploaded_notices", [])
+                if x.get("file") != f"uploaded_notices/{md_filename}"
+            ]
+            existing_list.append({
+                "file": f"uploaded_notices/{md_filename}",
+                "title": notice_title,
+                "category": category,
+                "session": session_tag or None,
+                "uploaded_at": datetime.now().isoformat(timespec="seconds"),
+            })
+            manifest["uploaded_notices"] = existing_list
+            manifest.setdefault("summary", {})["uploaded_notices_count"] = len(existing_list)
+            manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    stats = rag.reload_index()
+    return {
+        "status": action,
+        "ocr_used": ocr_used,
+        "file": f"uploaded_notices/{md_filename}",
+        "title": notice_title,
+        "session": session_tag or None,
+        "chars_extracted": len(extracted_text),
+        "kb_stats": stats,
+    }
+
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
