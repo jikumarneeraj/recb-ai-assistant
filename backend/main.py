@@ -31,6 +31,7 @@ from config import (
     KB_DIR,
     UPLOADED_NOTICES_DIR,
 )
+from github_sync import sync_file_to_github
 from llm_client import LLMRouter
 from rag_engine import HybridRAGEngine, get_smart_fallback_response
 
@@ -326,9 +327,15 @@ def upload_text_notice(
         f"{enriched_block}\n"
     )
     md_path.write_text(md_content, encoding="utf-8")
+    github_synced = sync_file_to_github(
+        f"recb_knowledge_base/uploaded_notices/{md_filename}",
+        md_content,
+        f"Add/update notice via UI: {notice_title}",
+    )
     stats = rag.reload_index()
     return {
         "status": action,
+        "github_synced": github_synced,
         "file": f"uploaded_notices/{md_filename}",
         "title": notice_title,
         "chars_extracted": len(extracted_text),
@@ -487,6 +494,7 @@ async def upload_notice(
 
     # Update manifest.json (replace entry if same file updated)
     manifest_path = KB_DIR / "manifest.json"
+    manifest_text = None
     if manifest_path.exists():
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -503,14 +511,28 @@ async def upload_notice(
             })
             manifest["uploaded_notices"] = existing_list
             manifest.setdefault("summary", {})["uploaded_notices_count"] = len(existing_list)
-            manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+            manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False)
+            manifest_path.write_text(manifest_text, encoding="utf-8")
         except Exception:
             pass
+
+    github_synced = sync_file_to_github(
+        f"recb_knowledge_base/uploaded_notices/{md_filename}",
+        md_content,
+        f"Add/update notice via UI: {notice_title}",
+    )
+    if github_synced and manifest_text:
+        sync_file_to_github(
+            "recb_knowledge_base/manifest.json",
+            manifest_text,
+            f"Update manifest for notice: {notice_title}",
+        )
 
     stats = rag.reload_index()
     return {
         "status": action,
         "ocr_used": ocr_used,
+        "github_synced": github_synced,
         "file": f"uploaded_notices/{md_filename}",
         "title": notice_title,
         "session": session_tag or None,

@@ -20,3 +20,7 @@ AGENTROUTER_MODEL = os.getenv("AGENTROUTER_MODEL", "gpt-4o-mini").strip()
 
 ADMIN_KEY = os.getenv("ADMIN_KEY", "").strip()
 GOOGLE_SHEET_WEBHOOK_URL = os.getenv("GOOGLE_SHEET_WEBHOOK_URL", "").strip()
+
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_REPO = os.getenv("GITHUB_REPO", "").strip()
+GITHUB_BRANCH = os.getenv("GITHUB_BRANCH", "main").strip()
