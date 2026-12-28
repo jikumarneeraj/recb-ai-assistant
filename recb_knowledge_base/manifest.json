@@ -8,7 +8,7 @@
     "pdfs_text_extracted": 32,
     "pdfs_scanned_needing_ocr": 22,
     "college_provided_files": 13,
-    "uploaded_notices_count": 3
+    "uploaded_notices_count": 4
   },
   "web_pages": [
     {
@@ -901,6 +901,13 @@
       "category": "Placement",
       "session": "2026-27",
       "uploaded_at": "2026-12-22T06:19:28"
+    },
+    {
+      "file": "uploaded_notices/students_sport_coordinator_names_2026-27.md",
+      "title": "Students Sport coordinator names",
+      "category": "Notice",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-28T14:02:51"
     }
   ]
 }
