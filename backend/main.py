@@ -31,7 +31,11 @@ from config import (
     KB_DIR,
     UPLOADED_NOTICES_DIR,
 )
-from github_sync import sync_file_to_github
+from github_sync import (
+    is_github_configured,
+    pull_uploaded_notices_from_github,
+    sync_file_to_github,
+)
 from llm_client import LLMRouter
 from rag_engine import HybridRAGEngine, get_smart_fallback_response
 
@@ -45,6 +49,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+pull_uploaded_notices_from_github(UPLOADED_NOTICES_DIR)
 rag = HybridRAGEngine()
 llm = LLMRouter()
 
@@ -70,6 +75,7 @@ def health():
         "embeddings_enabled": rag.has_embeddings,
         "gemini_configured": bool(GEMINI_API_KEY and not GEMINI_API_KEY.startswith("your_")),
         "agentrouter_configured": bool(AGENTROUTER_API_KEY and not AGENTROUTER_API_KEY.startswith("your_")),
+        "github_configured": is_github_configured(),
     }
 
 
@@ -327,7 +333,7 @@ def upload_text_notice(
         f"{enriched_block}\n"
     )
     md_path.write_text(md_content, encoding="utf-8")
-    github_synced = sync_file_to_github(
+    github_synced, github_error = sync_file_to_github(
         f"recb_knowledge_base/uploaded_notices/{md_filename}",
         md_content,
         f"Add/update notice via UI: {notice_title}",
@@ -336,6 +342,7 @@ def upload_text_notice(
     return {
         "status": action,
         "github_synced": github_synced,
+        "github_error": github_error,
         "file": f"uploaded_notices/{md_filename}",
         "title": notice_title,
         "chars_extracted": len(extracted_text),
@@ -516,7 +523,7 @@ async def upload_notice(
         except Exception:
             pass
 
-    github_synced = sync_file_to_github(
+    github_synced, github_error = sync_file_to_github(
         f"recb_knowledge_base/uploaded_notices/{md_filename}",
         md_content,
         f"Add/update notice via UI: {notice_title}",
@@ -533,6 +540,7 @@ async def upload_notice(
         "status": action,
         "ocr_used": ocr_used,
         "github_synced": github_synced,
+        "github_error": github_error,
         "file": f"uploaded_notices/{md_filename}",
         "title": notice_title,
         "session": session_tag or None,

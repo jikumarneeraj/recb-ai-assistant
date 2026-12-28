@@ -176,7 +176,12 @@ export default function App() {
         text:
           data.status === 'duplicate_skipped'
             ? `Duplicate skipped: Identical notice content already exists (${data.file}).`
-            : `Notice "${data.title}" (${data.status}) indexed (${data.chars_extracted} chars, Total Docs: ${data.kb_stats.total_docs})${data.github_synced ? ' & synced to GitHub' : ''}.`,
+            : `Notice "${data.title}" (${data.status}) indexed (${data.chars_extracted} chars, Total Docs: ${data.kb_stats.total_docs})` +
+              (data.github_synced
+                ? ' & permanently saved to GitHub.'
+                : data.github_error
+                  ? ` (Local only — GitHub sync failed: ${data.github_error})`
+                  : '.'),
       })
       setUploadFile(null)
       setUploadText('')

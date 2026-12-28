@@ -1,5 +1,6 @@
 import base64
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Tuple
 
 import requests
 
@@ -29,10 +30,10 @@ def _get_file_sha(rel_repo_path: str) -> Optional[str]:
     return None
 
 
-def sync_file_to_github(rel_repo_path: str, content_str: str, commit_message: str) -> bool:
+def sync_file_to_github(rel_repo_path: str, content_str: str, commit_message: str) -> Tuple[bool, str]:
     """Create or update a text/markdown file directly in the configured GitHub repository."""
     if not is_github_configured():
-        return False
+        return False, "GITHUB_TOKEN or GITHUB_REPO is not configured in environment variables."
 
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_repo_path}"
     payload = {
@@ -47,11 +48,52 @@ def sync_file_to_github(rel_repo_path: str, content_str: str, commit_message: st
     try:
         r = requests.put(url, headers=_headers(), json=payload, timeout=15)
         if r.status_code in (200, 201):
-            return True
-        print(f"[GitHubSync] PUT failed ({r.status_code}): {r.text[:200]}")
+            return True, ""
+        err = f"GitHub API {r.status_code}: {r.text[:160]}"
+        print(f"[GitHubSync] PUT failed: {err}")
+        return False, err
     except Exception as e:
         print(f"[GitHubSync] PUT error for {rel_repo_path}: {e}")
-    return False
+        return False, str(e)
+
+
+def pull_uploaded_notices_from_github(local_dir: Path) -> int:
+    """On server startup/wake, pull all uploaded_notices/*.md from GitHub so ephemeral disk stays persistent."""
+    if not is_github_configured():
+        return 0
+
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/recb_knowledge_base/uploaded_notices"
+    try:
+        r = requests.get(url, headers=_headers(), params={"ref": GITHUB_BRANCH}, timeout=12)
+        if r.status_code != 200:
+            print(f"[GitHubSync] Startup pull skipped ({r.status_code}): {r.text[:120]}")
+            return 0
+        items = r.json()
+        if not isinstance(items, list):
+            return 0
+    except Exception as e:
+        print(f"[GitHubSync] Startup pull error: {e}")
+        return 0
+
+    local_dir.mkdir(parents=True, exist_ok=True)
+    pulled = 0
+    for item in items:
+        name = item.get("name", "")
+        if not name.endswith(".md"):
+            continue
+        download_url = item.get("download_url")
+        if not download_url:
+            continue
+        try:
+            fr = requests.get(download_url, headers=_headers(), timeout=12)
+            if fr.status_code == 200:
+                target = local_dir / name
+                if not target.exists() or target.read_text(encoding="utf-8", errors="ignore") != fr.text:
+                    target.write_text(fr.text, encoding="utf-8")
+                    pulled += 1
+        except Exception as e:
+            print(f"[GitHubSync] Failed to pull {name}: {e}")
+    return pulled
 
 
 def delete_file_from_github(rel_repo_path: str, commit_message: str) -> bool:
