@@ -53,6 +53,7 @@ export default function App() {
   const [fbEmail, setFbEmail] = useState('')
   const [fbSubmitting, setFbSubmitting] = useState(false)
   const [fbStatus, setFbStatus] = useState(null)
+  const [mobileTab, setMobileTab] = useState('chat')
 
   const bottomRef = useRef(null)
 
@@ -247,7 +248,26 @@ export default function App() {
         </div>
       </header>
 
-      <div className="workspace-grid">
+      <div className="mobile-tabs">
+        <button
+          type="button"
+          className={`mobile-tab-btn ${mobileTab === 'chat' ? 'active' : ''}`}
+          onClick={() => setMobileTab('chat')}
+        >
+          <Bot size={15} />
+          <span>Chat Assistant</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-tab-btn ${mobileTab === 'feedback' ? 'active' : ''}`}
+          onClick={() => setMobileTab('feedback')}
+        >
+          <MessageSquarePlus size={15} />
+          <span>Feedback &amp; Report</span>
+        </button>
+      </div>
+
+      <div className={`workspace-grid mobile-${mobileTab}`}>
         <div className="chat-pane">
           <main className="chat-container">
             <div className="quick-bar">

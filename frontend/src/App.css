@@ -24,6 +24,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
 }
 
 .topbar {
@@ -533,14 +534,103 @@ body {
   cursor: not-allowed;
 }
 
-@media (max-width: 960px) {
-  .workspace-grid {
-    flex-direction: column;
-    overflow-y: auto;
+.mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+  .brand {
+    gap: 10px;
+  }
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+  .brand h1 {
+    font-size: 0.95rem;
+  }
+  .upload-btn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .mobile-tab-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8fafc;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .workspace-grid.mobile-chat .feedback-pane {
+    display: none;
+  }
+  .workspace-grid.mobile-feedback .chat-pane {
+    display: none;
   }
   .feedback-pane {
     width: 100%;
     border-left: none;
-    border-top: 1px solid var(--border);
+    padding: 12px;
+  }
+  .chat-container {
+    padding: 10px 10px;
+  }
+  .quick-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .quick-chip {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    padding: 6px 10px;
+  }
+  .bubble {
+    max-width: 90%;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+  }
+  .markdown-body table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .composer-wrap {
+    padding: 8px 10px;
+  }
+  .composer input {
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+  .composer button {
+    padding: 0 14px;
+  }
+  .composer button span {
+    display: none;
   }
 }
