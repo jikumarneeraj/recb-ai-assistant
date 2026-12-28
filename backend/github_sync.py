@@ -7,8 +7,19 @@ import requests
 from config import GITHUB_BRANCH, GITHUB_REPO, GITHUB_TOKEN
 
 
+def _normalized_repo() -> str:
+    repo = GITHUB_REPO.strip()
+    for prefix in ("https://github.com/", "http://github.com/", "github.com/"):
+        if repo.startswith(prefix):
+            repo = repo[len(prefix):]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    return repo.strip("/")
+
+
 def is_github_configured() -> bool:
-    return bool(GITHUB_TOKEN and GITHUB_REPO and "/" in GITHUB_REPO)
+    repo = _normalized_repo()
+    return bool(GITHUB_TOKEN and repo and "/" in repo)
 
 
 def _headers() -> dict:
@@ -20,7 +31,7 @@ def _headers() -> dict:
 
 
 def _get_file_sha(rel_repo_path: str) -> Optional[str]:
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_repo_path}"
+    url = f"https://api.github.com/repos/{_normalized_repo()}/contents/{rel_repo_path}"
     try:
         r = requests.get(url, headers=_headers(), params={"ref": GITHUB_BRANCH}, timeout=10)
         if r.status_code == 200:
@@ -35,7 +46,7 @@ def sync_file_to_github(rel_repo_path: str, content_str: str, commit_message: st
     if not is_github_configured():
         return False, "GITHUB_TOKEN or GITHUB_REPO is not configured in environment variables."
 
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_repo_path}"
+    url = f"https://api.github.com/repos/{_normalized_repo()}/contents/{rel_repo_path}"
     payload = {
         "message": commit_message,
         "content": base64.b64encode(content_str.encode("utf-8")).decode("ascii"),
@@ -62,7 +73,7 @@ def pull_uploaded_notices_from_github(local_dir: Path) -> int:
     if not is_github_configured():
         return 0
 
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/recb_knowledge_base/uploaded_notices"
+    url = f"https://api.github.com/repos/{_normalized_repo()}/contents/recb_knowledge_base/uploaded_notices"
     try:
         r = requests.get(url, headers=_headers(), params={"ref": GITHUB_BRANCH}, timeout=12)
         if r.status_code != 200:
@@ -105,7 +116,7 @@ def delete_file_from_github(rel_repo_path: str, commit_message: str) -> bool:
     if not sha:
         return False
 
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_repo_path}"
+    url = f"https://api.github.com/repos/{_normalized_repo()}/contents/{rel_repo_path}"
     payload = {
         "message": commit_message,
         "sha": sha,
