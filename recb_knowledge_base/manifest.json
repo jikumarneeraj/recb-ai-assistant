@@ -8,7 +8,7 @@
     "pdfs_text_extracted": 32,
     "pdfs_scanned_needing_ocr": 22,
     "college_provided_files": 13,
-    "uploaded_notices_count": 4
+    "uploaded_notices_count": 5
   },
   "web_pages": [
     {
@@ -908,6 +908,13 @@
       "category": "Notice",
       "session": "2026-27",
       "uploaded_at": "2026-12-28T14:02:51"
+    },
+    {
+      "file": "uploaded_notices/class_representatives_4th_year_2026-27.md",
+      "title": "Class Representatives 4th year",
+      "category": "Academics",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-28T14:10:35"
     }
   ]
 }
