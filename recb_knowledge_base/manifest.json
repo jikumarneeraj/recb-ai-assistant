@@ -8,7 +8,7 @@
     "pdfs_text_extracted": 32,
     "pdfs_scanned_needing_ocr": 22,
     "college_provided_files": 13,
-    "uploaded_notices_count": 7
+    "uploaded_notices_count": 8
   },
   "web_pages": [
     {
@@ -929,6 +929,13 @@
       "category": "Hostel",
       "session": "2026-27",
       "uploaded_at": "2026-12-29T06:18:52"
+    },
+    {
+      "file": "uploaded_notices/class_representatives_2nd_year_2026-27.md",
+      "title": "Class Representatives 2nd year",
+      "category": "Academics",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-29T06:34:47"
     }
   ]
 }
