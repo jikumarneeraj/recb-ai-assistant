@@ -11,6 +11,7 @@ import {
   Trash2,
   Upload,
   User,
+  Wrench,
   X,
 } from 'lucide-react'
 
@@ -64,6 +65,16 @@ export default function App() {
   const [fbStatus, setFbStatus] = useState(null)
   const [mobileTab, setMobileTab] = useState('chat')
 
+  // Admin Correction Agent Modal (from chat)
+  const [showFixModal, setShowFixModal] = useState(false)
+  const [fixInstruction, setFixInstruction] = useState('')
+  const [fixLastQ, setFixLastQ] = useState('')
+  const [fixLastA, setFixLastA] = useState('')
+  const [fixAdminKey, setFixAdminKey] = useState('')
+  const [fixPreview, setFixPreview] = useState(null)
+  const [fixLoading, setFixLoading] = useState(false)
+  const [fixError, setFixError] = useState(null)
+
   const bottomRef = useRef(null)
 
   const fetchHealth = async () => {
@@ -86,6 +97,17 @@ export default function App() {
   const sendMessage = async (textOverride) => {
     const text = (textOverride ?? input).trim()
     if (!text || loading) return
+
+    // Detect /fix or correction: command directly in chat
+    const lower = text.toLowerCase()
+    if (lower.startsWith('/fix ') || lower.startsWith('correction:') || lower.startsWith('fix this:')) {
+      const cleanedInst = text.replace(/^(\/fix|correction:|fix this:)\s*/i, '').trim()
+      const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+      const lastBot = [...messages].reverse().find((m) => m.role === 'assistant' && m.provider !== 'system')
+      if (!textOverride) setInput('')
+      openFixModal(cleanedInst, lastUser?.content || '', lastBot?.content || '')
+      return
+    }
 
     const userMsg = { role: 'user', content: text }
     const nextMessages = [...messages, userMsg]
@@ -298,6 +320,85 @@ export default function App() {
     }
   }
 
+  const openFixModal = (instruction = '', lastQ = '', lastA = '') => {
+    setFixInstruction(instruction)
+    setFixLastQ(lastQ)
+    setFixLastA(lastA)
+    setFixPreview(null)
+    setFixError(null)
+    setShowFixModal(true)
+  }
+
+  const handleProposeFix = async (e) => {
+    e.preventDefault()
+    if (!fixInstruction.trim() || fixLoading) return
+    setFixLoading(true)
+    setFixError(null)
+    setFixPreview(null)
+    try {
+      const headers = { 'Content-Type': 'application/json' }
+      if (fixAdminKey.trim()) headers['x-admin-key'] = fixAdminKey.trim()
+
+      const res = await fetch('/api/admin/propose-fix', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          instruction: fixInstruction.trim(),
+          last_question: fixLastQ,
+          last_answer: fixLastA,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Could not propose fix')
+      setFixPreview(data)
+    } catch (err) {
+      setFixError(err.message)
+    } finally {
+      setFixLoading(false)
+    }
+  }
+
+  const handleApplyFix = async () => {
+    if (!fixPreview || fixLoading) return
+    setFixLoading(true)
+    setFixError(null)
+    try {
+      const headers = { 'Content-Type': 'application/json' }
+      if (fixAdminKey.trim()) headers['x-admin-key'] = fixAdminKey.trim()
+
+      const res = await fetch('/api/admin/apply-fix', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          changes: (fixPreview.changes || []).map((ch) => ({
+            file: ch.file,
+            proposed_content: ch.proposed_content,
+            summary: ch.summary,
+          })),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Failed to apply fix')
+
+      setShowFixModal(false)
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content:
+            `Knowledge base updated across **${data.files.length} file(s)** (${data.files.map((f) => `\`${f}\``).join(', ')})` +
+            (data.github_synced ? ' and synced permanently to GitHub.' : '.'),
+          provider: 'admin_correction_agent',
+          sources: [],
+        },
+      ])
+    } catch (err) {
+      setFixError(err.message)
+    } finally {
+      setFixLoading(false)
+    }
+  }
+
   const handleFeedbackSubmit = async (e) => {
     e.preventDefault()
     if (fbSubmitting) return
@@ -391,16 +492,30 @@ export default function App() {
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
                     </div>
 
-                    {msg.role === 'assistant' && msg.provider !== 'system' && msg.sources?.length > 0 && (
+                    {msg.role === 'assistant' && msg.provider !== 'system' && (
                       <div className="meta-bar">
-                        <div className="sources-list">
-                          {msg.sources.map((s, sIdx) => (
-                            <span key={sIdx} className="source-chip">
-                              <FileText size={11} />
-                              {s.title}
-                            </span>
-                          ))}
-                        </div>
+                        {msg.sources?.length > 0 && (
+                          <div className="sources-list">
+                            {msg.sources.map((s, sIdx) => (
+                              <span key={sIdx} className="source-chip">
+                                <FileText size={11} />
+                                {s.title}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          className="fix-inline-btn"
+                          onClick={() => {
+                            const prevUser = messages[idx - 1]?.role === 'user' ? messages[idx - 1].content : ''
+                            openFixModal('', prevUser, msg.content)
+                          }}
+                          title="Admin: Fix wrong information in this answer"
+                        >
+                          <Wrench size={11} />
+                          <span>Fix Info</span>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -773,6 +888,99 @@ export default function App() {
               </button>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {showFixModal && (
+        <div className="modal-backdrop" onClick={() => setShowFixModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2>Admin Correction Agent</h2>
+              <button className="icon-btn" onClick={() => setShowFixModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="modal-sub">
+              Describe what needs to be updated or deleted. The agent will locate the exact record,
+              show a diff preview, and update both the live Knowledge Base and GitHub.
+            </p>
+
+            <form onSubmit={handleProposeFix} className="upload-form">
+              <label>
+                Correction Instruction
+                <textarea
+                  rows={3}
+                  placeholder="e.g., Change Rahul to Rohit in the Zonal medal notice, or remove the wrong line..."
+                  value={fixInstruction}
+                  onChange={(e) => setFixInstruction(e.target.value)}
+                  required
+                />
+              </label>
+
+              <label>
+                Admin Key (Required if configured)
+                <input
+                  type="password"
+                  placeholder="Enter admin key"
+                  value={fixAdminKey}
+                  onChange={(e) => setFixAdminKey(e.target.value)}
+                />
+              </label>
+
+              {fixError && (
+                <div className="status-box error">
+                  <span>{fixError}</span>
+                </div>
+              )}
+
+              {!fixPreview ? (
+                <button type="submit" className="submit-upload" disabled={fixLoading || !fixInstruction.trim()}>
+                  {fixLoading ? 'Finding Exact Record...' : 'Preview Change'}
+                </button>
+              ) : (
+                <div className="diff-box">
+                  <div className="diff-meta">
+                    <strong>Found {fixPreview.total_files} matching file(s) to update:</strong>
+                  </div>
+                  {(fixPreview.changes || []).map((ch, i) => (
+                    <div key={i} style={{ borderTop: i > 0 ? '1px solid #cbd5e1' : 'none', paddingTop: i > 0 ? '8px' : 0 }}>
+                      <div className="diff-meta">
+                        <strong>File {i + 1}:</strong> <code>{ch.file}</code>
+                        <p>{ch.summary}</p>
+                      </div>
+                      <div className="diff-old" style={{ marginTop: '4px' }}>
+                        <strong>Old:</strong>
+                        <pre>{ch.old_snippet}</pre>
+                      </div>
+                      <div className="diff-new" style={{ marginTop: '4px' }}>
+                        <strong>New:</strong>
+                        <pre>{ch.new_snippet}</pre>
+                      </div>
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                    <button
+                      type="button"
+                      className="submit-upload"
+                      style={{ flex: 1, background: '#16a34a' }}
+                      onClick={handleApplyFix}
+                      disabled={fixLoading}
+                    >
+                      {fixLoading ? 'Applying...' : `Confirm & Apply (${fixPreview.total_files})`}
+                    </button>
+                    <button
+                      type="button"
+                      className="quick-chip"
+                      onClick={() => setFixPreview(null)}
+                      disabled={fixLoading}
+                    >
+                      Edit Instruction
+                    </button>
+                  </div>
+                </div>
+              )}
+            </form>
           </div>
         </div>
       )}

@@ -132,6 +132,29 @@ def handle_conversational_intent(query: str) -> Optional[ChatResponse]:
     return None
 
 
+FOLLOWUP_MARKERS = {
+    "his", "her", "their", "them", "they", "it", "its", "that", "this", "those",
+    "unka", "unki", "unke", "uska", "uski", "iska", "iski", "what about", "how about", "and for",
+}
+
+
+def build_contextual_query(query: str, history: List[Dict[str, str]]) -> str:
+    if not history:
+        return query
+    words = set(re.findall(r"[a-z]+", query.lower()))
+    ql = query.lower()
+    is_followup = len(query.split()) <= 7 or any(m in words or m in ql for m in FOLLOWUP_MARKERS)
+    if not is_followup:
+        return query
+    prev_users = [m.get("content", "").strip() for m in history if m.get("role") == "user" and m.get("content", "").strip()]
+    # Skip if the last item in history is already the exact current query
+    if prev_users and prev_users[-1].lower() == query.lower():
+        prev_users = prev_users[:-1]
+    if not prev_users:
+        return query
+    return f"{query} ({prev_users[-1]})"
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     query = req.message.strip()
@@ -142,7 +165,8 @@ def chat(req: ChatRequest):
     if conv_reply is not None:
         return conv_reply
 
-    hits, best_score = rag.retrieve(query, top_k=10)
+    search_query = build_contextual_query(query, req.history)
+    hits, best_score = rag.retrieve(search_query, top_k=10)
 
     # Confidence Gatekeeper: if retrieval match is weak, do NOT guess
     if not hits or not rag.is_confident(best_score):
@@ -251,6 +275,127 @@ def submit_feedback(req: FeedbackRequest):
         "status": "submitted",
         "sheet_synced": sheet_synced,
         "message": "Thank you! Your feedback has been recorded.",
+    }
+
+
+class ProposeFixRequest(BaseModel):
+    instruction: str
+    last_question: Optional[str] = ""
+    last_answer: Optional[str] = ""
+
+
+class ApplyFixItem(BaseModel):
+    file: str
+    proposed_content: str
+    summary: Optional[str] = "Admin correction"
+
+
+class ApplyFixRequest(BaseModel):
+    changes: List[ApplyFixItem]
+
+
+def _safe_kb_md_path(rel_path: str) -> Path:
+    clean = rel_path.replace("\\", "/").strip("/")
+    allowed_prefixes = ("uploaded_notices/", "college_provided/", "web_pages/")
+    if not clean.startswith(allowed_prefixes) or ".." in clean or not clean.endswith(".md"):
+        raise HTTPException(status_code=400, detail="Invalid knowledge base file path.")
+    target = (KB_DIR / clean).resolve()
+    if KB_DIR.resolve() not in target.parents or not target.exists():
+        raise HTTPException(status_code=404, detail="Target knowledge base file not found.")
+    return target
+
+
+@app.post("/api/admin/propose-fix")
+def propose_fix(req: ProposeFixRequest, x_admin_key: Optional[str] = Header(None)):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    instruction = req.instruction.strip()
+    if len(instruction) < 5:
+        raise HTTPException(status_code=400, detail="Please enter a clear correction instruction.")
+
+    search_query = f"{req.last_question or ''} {instruction}".strip()
+    hits, _ = rag.retrieve(search_query, top_k=12)
+    candidate_files = []
+    seen = set()
+    for chunk, _ in hits:
+        if chunk.source_file not in seen and chunk.source_file.startswith(("uploaded_notices/", "college_provided/", "web_pages/")):
+            seen.add(chunk.source_file)
+            candidate_files.append(chunk.source_file)
+
+    changes = []
+    for rel_path in candidate_files[:8]:
+        target = _safe_kb_md_path(rel_path)
+        file_content = target.read_text(encoding="utf-8", errors="ignore")
+        proposal = llm.propose_file_fix(
+            instruction=instruction,
+            rel_path=rel_path,
+            file_content=file_content,
+            last_question=req.last_question or "",
+            last_answer=req.last_answer or "",
+        )
+        find_text = proposal.get("find_text", "")
+        replace_text = proposal.get("replace_text", "")
+        if proposal.get("action") == "update" and find_text and find_text in file_content:
+            proposed_content = file_content.replace(find_text, replace_text)
+            changes.append({
+                "file": rel_path,
+                "summary": proposal.get("summary", "Proposed update"),
+                "old_snippet": find_text,
+                "new_snippet": replace_text if replace_text else "(Deleted)",
+                "proposed_content": proposed_content,
+            })
+
+    if changes:
+        return {
+            "status": "preview",
+            "total_files": len(changes),
+            "changes": changes,
+        }
+
+    raise HTTPException(
+        status_code=404,
+        detail="Could not locate the exact text to update in the knowledge base. Try specifying the notice/document name or use Manage / Edit.",
+    )
+
+
+@app.post("/api/admin/apply-fix")
+def apply_fix(req: ApplyFixRequest, x_admin_key: Optional[str] = Header(None)):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    if not req.changes:
+        raise HTTPException(status_code=400, detail="No changes provided.")
+
+    updated_files = []
+    all_synced = True
+    errors = []
+    for item in req.changes:
+        target = _safe_kb_md_path(item.file)
+        new_content = item.proposed_content.strip()
+        if len(new_content) < 15:
+            raise HTTPException(status_code=400, detail=f"Proposed content for {item.file} is too short.")
+
+        target.write_text(new_content + "\n", encoding="utf-8")
+        clean_rel = item.file.replace("\\", "/").strip("/")
+        synced, err = sync_file_to_github(
+            f"recb_knowledge_base/{clean_rel}",
+            new_content + "\n",
+            f"Admin chat correction: {item.summary or clean_rel}",
+        )
+        if not synced:
+            all_synced = False
+            if err:
+                errors.append(f"{clean_rel}: {err}")
+        updated_files.append(clean_rel)
+
+    stats = rag.reload_index()
+    return {
+        "status": "applied",
+        "files": updated_files,
+        "github_synced": all_synced,
+        "github_error": "; ".join(errors),
+        "kb_stats": stats,
     }
 
 

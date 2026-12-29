@@ -1,3 +1,4 @@
+import json
 import time
 from typing import Dict, List, Tuple
 
@@ -163,3 +164,53 @@ class LLMRouter:
         except Exception as e:
             print(f"[LLMRouter] Document enrichment skipped: {e}")
             return ""
+
+    def propose_file_fix(
+        self,
+        instruction: str,
+        rel_path: str,
+        file_content: str,
+        last_question: str = "",
+        last_answer: str = "",
+    ) -> Dict[str, str]:
+        """Given an admin correction instruction and a target markdown file, propose an exact find/replace edit."""
+        if self.gemini_client is None or types is None:
+            raise RuntimeError("GEMINI_API_KEY is required for Admin Correction Agent.")
+
+        prompt = (
+            "You are a precise Knowledge Base Maintenance Agent for REC Bijnor.\n"
+            f"Target File: {rel_path}\n"
+            f"Related Question: {last_question}\n"
+            f"Previous Bot Answer: {last_answer}\n"
+            f"Admin Correction Instruction: {instruction}\n\n"
+            "Return ONLY a valid JSON object (no markdown fences) with these exact keys:\n"
+            '- "action": "update" (if a matching snippet can be replaced/deleted) or "not_found" (if this file does not contain the info to fix)\n'
+            '- "summary": short 1-sentence description of the change\n'
+            '- "find_text": the EXACT verbatim substring from the FILE CONTENT below to be replaced or removed (must match character-for-character)\n'
+            '- "replace_text": the corrected replacement text (or "" if deleting that line/fact)\n\n'
+            f"FILE CONTENT:\n{file_content[:14000]}"
+        )
+        for attempt in range(2):
+            try:
+                resp = self.gemini_client.models.generate_content(
+                    model=GEMINI_MODEL,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                    ),
+                )
+                raw = (resp.text or "").strip()
+                data = json.loads(raw)
+                if isinstance(data, dict):
+                    return {
+                        "action": str(data.get("action", "not_found")),
+                        "summary": str(data.get("summary", "")),
+                        "find_text": str(data.get("find_text", "")),
+                        "replace_text": str(data.get("replace_text", "")),
+                    }
+            except Exception as e:
+                print(f"[LLMRouter] propose_file_fix attempt {attempt + 1} failed for {rel_path}: {e}")
+                if attempt == 0:
+                    time.sleep(2)
+        return {"action": "not_found", "summary": "Could not parse proposed fix.", "find_text": "", "replace_text": ""}
