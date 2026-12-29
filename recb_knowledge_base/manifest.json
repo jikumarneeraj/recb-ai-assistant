@@ -8,7 +8,7 @@
     "pdfs_text_extracted": 32,
     "pdfs_scanned_needing_ocr": 22,
     "college_provided_files": 13,
-    "uploaded_notices_count": 5
+    "uploaded_notices_count": 6
   },
   "web_pages": [
     {
@@ -915,6 +915,13 @@
       "category": "Academics",
       "session": "2026-27",
       "uploaded_at": "2026-12-28T14:10:35"
+    },
+    {
+      "file": "uploaded_notices/class_representatives_of_3rd_year_2026-27.md",
+      "title": "Class Representatives of 3rd year",
+      "category": "Academics",
+      "session": "2026-27",
+      "uploaded_at": "2026-12-29T06:11:30"
     }
   ]
 }
