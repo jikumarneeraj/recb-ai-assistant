@@ -72,7 +72,7 @@
 ---
 
 ## 5. Campus Facilities, Class Timings, Dress Code, Hostel & Student Processes
-- **Classroom Facilities (AC):** Every classroom contains **Air Conditioning (AC)**, along with high-speed LAN/Wi-Fi and multimedia projectors.
+- **Classroom Facilities:** Every classroom is equipped with a SmartBoard, along with high-speed LAN and air conditioning (AC).
 - **Regular Class Timings:** `9:00 AM – 5:00 PM` (Lunch Break: `1:00 PM – 2:00 PM`).
 - **Dress Code / Uniform Policy:** There is no specific uniform or formal dress code for 1st-year or senior students; however, students are expected to maintain decent and appropriate academic attire—casual wear such as shorts and lowers/track pants are not permitted on campus/in classes.
 - **Hostel Availability & Timings:** Available for all students. Boys Hostel: `6:00 AM – 8:00 PM`; Girls Hostel: `7:00 AM – 6:00 PM`.
