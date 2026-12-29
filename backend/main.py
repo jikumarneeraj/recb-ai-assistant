@@ -202,7 +202,7 @@ def chat(req: ChatRequest, request: Request):
         return conv_reply
 
     search_query = build_contextual_query(query, req.history)
-    hits, best_score = rag.retrieve(search_query, top_k=10)
+    hits, best_score = rag.retrieve(search_query, top_k=12)
 
     # Confidence Gatekeeper: if retrieval match is weak, do NOT guess
     if not hits or not rag.is_confident(best_score):

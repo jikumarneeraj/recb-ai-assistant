@@ -192,10 +192,18 @@ QUERY_SYNONYMS = {
     "students": "intake seats total capacity class",
     "ac": "air conditioning air-conditioned classroom",
     "air": "ac air conditioning classroom",
+    "boys": "male boy student",
+    "boy": "male boys student",
+    "girls": "female girl student",
+    "girl": "female girls student",
+    "representative": "cr class representative",
+    "representatives": "cr class representatives",
 }
 
 
 WORD_ABBREVIATIONS = {
+    "cr": "class representative representatives",
+    "crs": "class representative representatives",
     "ai": "artificial intelligence bcs701 bcs751",
     "iot": "internet of things bcs070",
     "dbms": "database management system bcs501",
@@ -241,7 +249,10 @@ class HybridRAGEngine:
         self.cache_path = DATA_DIR / "embeddings_cache.npz"
         self.reload_index()
 
-    def _split_markdown(self, text: str, max_chars: int = 1100) -> List[str]:
+    def _split_markdown(self, text: str, max_chars: int = 1600) -> List[str]:
+        # Keep small/medium documents intact as 1 chunk so tables & summaries stay together
+        if len(text.strip()) <= 3500:
+            return [text.strip()]
         # Split on H2 headers first to keep tables and sections coherent
         sections = re.split(r"(?m)(?=^##\s+)", text.strip())
         result: List[str] = []
@@ -429,7 +440,9 @@ class HybridRAGEngine:
         for phrase, exp in PHRASE_SYNONYMS.items():
             if phrase in ql:
                 extras.append(exp)
-        words = re.findall(r"[a-z0-9]+", ql)
+        # Handle apostrophes like CR's -> cr
+        normalized_ql = re.sub(r"'s\b", "", ql)
+        words = re.findall(r"[a-z0-9]+", normalized_ql)
         syn_keys = list(QUERY_SYNONYMS.keys())
         for w in words:
             if w in WORD_ABBREVIATIONS:
