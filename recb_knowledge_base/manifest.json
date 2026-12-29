@@ -8,7 +8,7 @@
     "pdfs_text_extracted": 32,
     "pdfs_scanned_needing_ocr": 22,
     "college_provided_files": 13,
-    "uploaded_notices_count": 8
+    "uploaded_notices_count": 9
   },
   "web_pages": [
     {
@@ -936,6 +936,13 @@
       "category": "Academics",
       "session": "2026-27",
       "uploaded_at": "2026-12-29T06:34:47"
+    },
+    {
+      "file": "uploaded_notices/faculty_profiles.md",
+      "title": "Faculty Profiles",
+      "category": "Academics",
+      "session": null,
+      "uploaded_at": "2026-12-29T18:23:45"
     }
   ]
 }
