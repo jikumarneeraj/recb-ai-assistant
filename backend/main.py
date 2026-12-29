@@ -32,6 +32,7 @@ from config import (
     UPLOADED_NOTICES_DIR,
 )
 from github_sync import (
+    delete_file_from_github,
     is_github_configured,
     pull_uploaded_notices_from_github,
     sync_file_to_github,
@@ -267,6 +268,109 @@ def list_uploaded_notices():
             "modified_at": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds"),
         })
     return {"notices": notices, "total_docs": len({c.source_file for c in rag.chunks})}
+
+
+def _safe_notice_path(filename: str) -> Path:
+    if not filename or Path(filename).name != filename or not filename.endswith(".md"):
+        raise HTTPException(status_code=400, detail="Invalid notice filename.")
+    target = UPLOADED_NOTICES_DIR / filename
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Notice not found.")
+    return target
+
+
+@app.get("/api/notices/{filename}")
+def get_notice_content(filename: str):
+    target = _safe_notice_path(filename)
+    content = target.read_text(encoding="utf-8", errors="ignore")
+    first_line = content.splitlines()[0] if content else filename
+    return {
+        "filename": filename,
+        "title": first_line.lstrip("# ").strip(),
+        "content": content,
+    }
+
+
+class UpdateNoticeRequest(BaseModel):
+    content: str
+
+
+@app.put("/api/notices/{filename}")
+def update_notice_content(
+    filename: str,
+    req: UpdateNoticeRequest,
+    x_admin_key: Optional[str] = Header(None),
+):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    target = _safe_notice_path(filename)
+    new_content = req.content.strip()
+    if len(new_content) < 15:
+        raise HTTPException(status_code=400, detail="Notice content is too short.")
+
+    target.write_text(new_content + "\n", encoding="utf-8")
+    github_synced, github_error = sync_file_to_github(
+        f"recb_knowledge_base/uploaded_notices/{filename}",
+        new_content + "\n",
+        f"Edit notice via UI: {filename}",
+    )
+    stats = rag.reload_index()
+    return {
+        "status": "updated",
+        "filename": filename,
+        "github_synced": github_synced,
+        "github_error": github_error,
+        "kb_stats": stats,
+    }
+
+
+@app.delete("/api/notices/{filename}")
+def delete_notice(
+    filename: str,
+    x_admin_key: Optional[str] = Header(None),
+):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
+    target = _safe_notice_path(filename)
+    target.unlink()
+
+    # Remove from manifest.json if present
+    manifest_path = KB_DIR / "manifest.json"
+    manifest_text = None
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            existing_list = [
+                x for x in manifest.get("uploaded_notices", [])
+                if x.get("file") != f"uploaded_notices/{filename}"
+            ]
+            manifest["uploaded_notices"] = existing_list
+            manifest.setdefault("summary", {})["uploaded_notices_count"] = len(existing_list)
+            manifest_text = json.dumps(manifest, indent=2, ensure_ascii=False)
+            manifest_path.write_text(manifest_text, encoding="utf-8")
+        except Exception:
+            pass
+
+    github_deleted = delete_file_from_github(
+        f"recb_knowledge_base/uploaded_notices/{filename}",
+        f"Delete notice via UI: {filename}",
+    )
+    if github_deleted and manifest_text:
+        sync_file_to_github(
+            "recb_knowledge_base/manifest.json",
+            manifest_text,
+            f"Update manifest after deleting: {filename}",
+        )
+
+    stats = rag.reload_index()
+    return {
+        "status": "deleted",
+        "filename": filename,
+        "github_synced": github_deleted,
+        "kb_stats": stats,
+    }
 
 
 class TextUploadRequest(BaseModel):

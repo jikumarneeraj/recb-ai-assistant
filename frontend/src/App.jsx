@@ -6,7 +6,9 @@ import {
   CheckCircle2,
   FileText,
   MessageSquarePlus,
+  Pencil,
   Send,
+  Trash2,
   Upload,
   User,
   X,
@@ -43,6 +45,13 @@ export default function App() {
   const [adminKey, setAdminKey] = useState('')
   const [uploading, setUploading] = useState(false)
   const [uploadStatus, setUploadStatus] = useState(null)
+
+  // Manage / Edit Uploaded Notices
+  const [noticesList, setNoticesList] = useState([])
+  const [loadingNotices, setLoadingNotices] = useState(false)
+  const [editingFilename, setEditingFilename] = useState(null)
+  const [editingContent, setEditingContent] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
 
   // Right-side Feedback Panel
   const [fbType, setFbType] = useState('normal')
@@ -193,6 +202,99 @@ export default function App() {
       setUploadStatus({ type: 'error', text: err.message })
     } finally {
       setUploading(false)
+    }
+  }
+
+  const fetchNotices = async () => {
+    setLoadingNotices(true)
+    try {
+      const res = await fetch('/api/notices')
+      const data = await res.json()
+      if (res.ok) setNoticesList(data.notices || [])
+    } catch {
+      // ignore
+    } finally {
+      setLoadingNotices(false)
+    }
+  }
+
+  const handleOpenEdit = async (filename) => {
+    setUploadStatus(null)
+    try {
+      const res = await fetch(`/api/notices/${encodeURIComponent(filename)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Failed to load notice')
+      setEditingFilename(filename)
+      setEditingContent(data.content)
+    } catch (err) {
+      setUploadStatus({ type: 'error', text: err.message })
+    }
+  }
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault()
+    if (!editingFilename || savingEdit) return
+    setSavingEdit(true)
+    setUploadStatus(null)
+    try {
+      const headers = { 'Content-Type': 'application/json' }
+      if (adminKey.trim()) headers['x-admin-key'] = adminKey.trim()
+
+      const res = await fetch(`/api/notices/${encodeURIComponent(editingFilename)}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ content: editingContent }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Update failed')
+
+      setUploadStatus({
+        type: 'success',
+        text:
+          `Notice "${editingFilename}" updated (Total Docs: ${data.kb_stats.total_docs})` +
+          (data.github_synced
+            ? ' & synced to GitHub.'
+            : data.github_error
+              ? ` (Local only — GitHub sync failed: ${data.github_error})`
+              : '.'),
+      })
+      setEditingFilename(null)
+      setEditingContent('')
+      fetchNotices()
+    } catch (err) {
+      setUploadStatus({ type: 'error', text: err.message })
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
+  const handleDeleteNotice = async (filename) => {
+    if (!window.confirm(`Delete "${filename}" from the Knowledge Base?`)) return
+    setUploadStatus(null)
+    try {
+      const headers = {}
+      if (adminKey.trim()) headers['x-admin-key'] = adminKey.trim()
+
+      const res = await fetch(`/api/notices/${encodeURIComponent(filename)}`, {
+        method: 'DELETE',
+        headers,
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Delete failed')
+
+      setUploadStatus({
+        type: 'success',
+        text:
+          `Notice "${filename}" deleted (Total Docs: ${data.kb_stats.total_docs})` +
+          (data.github_synced ? ' & removed from GitHub.' : '.'),
+      })
+      if (editingFilename === filename) {
+        setEditingFilename(null)
+        setEditingContent('')
+      }
+      fetchNotices()
+    } catch (err) {
+      setUploadStatus({ type: 'error', text: err.message })
     }
   }
 
@@ -462,12 +564,15 @@ export default function App() {
               paste notice text directly into the Knowledge Base.
             </p>
 
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="quick-chip"
                 style={uploadMode === 'file' ? { background: '#0f294a', color: '#fff' } : {}}
-                onClick={() => setUploadMode('file')}
+                onClick={() => {
+                  setUploadMode('file')
+                  setUploadStatus(null)
+                }}
               >
                 Upload File / Image
               </button>
@@ -475,13 +580,117 @@ export default function App() {
                 type="button"
                 className="quick-chip"
                 style={uploadMode === 'text' ? { background: '#0f294a', color: '#fff' } : {}}
-                onClick={() => setUploadMode('text')}
+                onClick={() => {
+                  setUploadMode('text')
+                  setUploadStatus(null)
+                }}
               >
                 Paste Text
               </button>
+              <button
+                type="button"
+                className="quick-chip"
+                style={uploadMode === 'manage' ? { background: '#0f294a', color: '#fff' } : {}}
+                onClick={() => {
+                  setUploadMode('manage')
+                  setUploadStatus(null)
+                  fetchNotices()
+                }}
+              >
+                Manage / Edit
+              </button>
             </div>
 
-            <form onSubmit={handleUploadSubmit} className="upload-form">
+            {uploadMode === 'manage' ? (
+              <div className="manage-panel">
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 600, marginBottom: '10px' }}>
+                  Admin Key (Required for Edit / Delete if configured)
+                  <input
+                    type="password"
+                    style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.88rem' }}
+                    placeholder="Leave blank if not set"
+                    value={adminKey}
+                    onChange={(e) => setAdminKey(e.target.value)}
+                  />
+                </label>
+
+                {editingFilename ? (
+                  <form onSubmit={handleSaveEdit} className="upload-form">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong style={{ fontSize: '0.84rem' }}>Editing: {editingFilename}</strong>
+                      <button
+                        type="button"
+                        className="quick-chip"
+                        onClick={() => {
+                          setEditingFilename(null)
+                          setEditingContent('')
+                        }}
+                      >
+                        Back to List
+                      </button>
+                    </div>
+                    <textarea
+                      rows={10}
+                      style={{ padding: '9px 10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.84rem', fontFamily: 'monospace' }}
+                      value={editingContent}
+                      onChange={(e) => setEditingContent(e.target.value)}
+                      required
+                    />
+                    {uploadStatus && (
+                      <div className={`status-box ${uploadStatus.type}`}>
+                        {uploadStatus.type === 'success' && <CheckCircle2 size={16} />}
+                        <span>{uploadStatus.text}</span>
+                      </div>
+                    )}
+                    <button type="submit" className="submit-upload" disabled={savingEdit}>
+                      {savingEdit ? 'Saving & Syncing...' : 'Save Changes'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="notices-list">
+                    {loadingNotices ? (
+                      <p style={{ fontSize: '0.85rem', color: '#64748b' }}>Loading notices...</p>
+                    ) : noticesList.length === 0 ? (
+                      <p style={{ fontSize: '0.85rem', color: '#64748b' }}>No uploaded notices found yet.</p>
+                    ) : (
+                      noticesList.map((n) => (
+                        <div key={n.filename} className="notice-item">
+                          <div className="notice-info">
+                            <strong>{n.title || n.filename}</strong>
+                            <span>{n.filename}</span>
+                          </div>
+                          <div className="notice-actions">
+                            <button
+                              type="button"
+                              className="notice-act-btn edit"
+                              title="Edit notice"
+                              onClick={() => handleOpenEdit(n.filename)}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="notice-act-btn del"
+                              title="Delete notice"
+                              onClick={() => handleDeleteNotice(n.filename)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                    {uploadStatus && (
+                      <div className={`status-box ${uploadStatus.type}`} style={{ marginTop: '10px' }}>
+                        {uploadStatus.type === 'success' && <CheckCircle2 size={16} />}
+                        <span>{uploadStatus.text}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handleUploadSubmit} className="upload-form">
               <label>
                 Notice Title (Optional)
                 <input
@@ -562,7 +771,8 @@ export default function App() {
               >
                 {uploading ? 'Extracting & Indexing...' : 'Upload & Add to Knowledge Base'}
               </button>
-            </form>
+              </form>
+            )}
           </div>
         </div>
       )}
