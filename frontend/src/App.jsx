@@ -39,6 +39,7 @@ export default function App() {
   const [showUpload, setShowUpload] = useState(false)
   const [uploadMode, setUploadMode] = useState('file')
   const [uploadFile, setUploadFile] = useState(null)
+  const [uploadNote, setUploadNote] = useState('')
   const [uploadText, setUploadText] = useState('')
   const [uploadTitle, setUploadTitle] = useState('')
   const [uploadCategory, setUploadCategory] = useState('Notice')
@@ -48,6 +49,7 @@ export default function App() {
   const [uploadStatus, setUploadStatus] = useState(null)
 
   // Manage / Edit Uploaded Notices
+  const [manageUnlocked, setManageUnlocked] = useState(false)
   const [noticesList, setNoticesList] = useState([])
   const [loadingNotices, setLoadingNotices] = useState(false)
   const [editingFilename, setEditingFilename] = useState(null)
@@ -180,6 +182,7 @@ export default function App() {
         if (uploadTitle.trim()) formData.append('title', uploadTitle.trim())
         formData.append('category', uploadCategory)
         if (uploadSession.trim()) formData.append('session', uploadSession.trim())
+        if (uploadNote.trim()) formData.append('note', uploadNote.trim())
 
         res = await fetch('/api/upload-notice', {
           method: 'POST',
@@ -216,6 +219,7 @@ export default function App() {
                   : '.'),
       })
       setUploadFile(null)
+      setUploadNote('')
       setUploadText('')
       setUploadTitle('')
       setUploadSession('')
@@ -227,14 +231,25 @@ export default function App() {
     }
   }
 
-  const fetchNotices = async () => {
+  const fetchNotices = async (keyOverride) => {
     setLoadingNotices(true)
+    setUploadStatus(null)
     try {
-      const res = await fetch('/api/notices')
+      const headers = {}
+      const key = (keyOverride ?? adminKey).trim()
+      if (key) headers['x-admin-key'] = key
+
+      const res = await fetch('/api/notices', { headers })
       const data = await res.json()
-      if (res.ok) setNoticesList(data.notices || [])
-    } catch {
-      // ignore
+      if (!res.ok) {
+        setManageUnlocked(false)
+        setNoticesList([])
+        throw new Error(data.detail || 'Invalid Admin Key')
+      }
+      setNoticesList(data.notices || [])
+      setManageUnlocked(true)
+    } catch (err) {
+      setUploadStatus({ type: 'error', text: err.message })
     } finally {
       setLoadingNotices(false)
     }
@@ -243,7 +258,10 @@ export default function App() {
   const handleOpenEdit = async (filename) => {
     setUploadStatus(null)
     try {
-      const res = await fetch(`/api/notices/${encodeURIComponent(filename)}`)
+      const headers = {}
+      if (adminKey.trim()) headers['x-admin-key'] = adminKey.trim()
+
+      const res = await fetch(`/api/notices/${encodeURIComponent(filename)}`, { headers })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to load notice')
       setEditingFilename(filename)
@@ -666,11 +684,27 @@ export default function App() {
       </div>
 
       {showUpload && (
-        <div className="modal-backdrop" onClick={() => setShowUpload(false)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setShowUpload(false)
+            setManageUnlocked(false)
+            setEditingFilename(null)
+            setNoticesList([])
+          }}
+        >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>Upload New College Notice / Calendar</h2>
-              <button className="icon-btn" onClick={() => setShowUpload(false)}>
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  setShowUpload(false)
+                  setManageUnlocked(false)
+                  setEditingFilename(null)
+                  setNoticesList([])
+                }}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -709,7 +743,9 @@ export default function App() {
                 onClick={() => {
                   setUploadMode('manage')
                   setUploadStatus(null)
-                  fetchNotices()
+                  setManageUnlocked(false)
+                  setEditingFilename(null)
+                  setNoticesList([])
                 }}
               >
                 Manage / Edit
@@ -718,18 +754,34 @@ export default function App() {
 
             {uploadMode === 'manage' ? (
               <div className="manage-panel">
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 600, marginBottom: '10px' }}>
-                  Admin Key (Required for Edit / Delete if configured)
-                  <input
-                    type="password"
-                    style={{ padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.88rem' }}
-                    placeholder="Leave blank if not set"
-                    value={adminKey}
-                    onChange={(e) => setAdminKey(e.target.value)}
-                  />
-                </label>
-
-                {editingFilename ? (
+                {!manageUnlocked ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      fetchNotices()
+                    }}
+                    className="upload-form"
+                  >
+                    <label>
+                      Enter Admin Key to View &amp; Manage Notices
+                      <input
+                        type="password"
+                        placeholder="Enter admin key"
+                        value={adminKey}
+                        onChange={(e) => setAdminKey(e.target.value)}
+                        required
+                      />
+                    </label>
+                    {uploadStatus && (
+                      <div className={`status-box ${uploadStatus.type}`}>
+                        <span>{uploadStatus.text}</span>
+                      </div>
+                    )}
+                    <button type="submit" className="submit-upload" disabled={loadingNotices}>
+                      {loadingNotices ? 'Verifying...' : 'Unlock Manage / Edit'}
+                    </button>
+                  </form>
+                ) : editingFilename ? (
                   <form onSubmit={handleSaveEdit} className="upload-form">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong style={{ fontSize: '0.84rem' }}>Editing: {editingFilename}</strong>
@@ -839,15 +891,27 @@ export default function App() {
               </label>
 
               {uploadMode === 'file' ? (
-                <label>
-                  Select File (.pdf, .png, .jpg, .md, .txt, .csv)
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.md,.txt,.csv"
-                    onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                    required
-                  />
-                </label>
+                <>
+                  <label>
+                    Select File (.pdf, .png, .jpg, .md, .txt, .csv)
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.md,.txt,.csv"
+                      onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Additional Note / Context (Optional)
+                    <textarea
+                      rows={3}
+                      style={{ padding: '9px 10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.88rem', fontFamily: 'inherit' }}
+                      placeholder="Add any extra note, instructions, or context for this file..."
+                      value={uploadNote}
+                      onChange={(e) => setUploadNote(e.target.value)}
+                    />
+                  </label>
+                </>
               ) : (
                 <label>
                   Paste Notice / Text Content

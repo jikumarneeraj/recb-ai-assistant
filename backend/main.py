@@ -400,7 +400,10 @@ def apply_fix(req: ApplyFixRequest, x_admin_key: Optional[str] = Header(None)):
 
 
 @app.get("/api/notices")
-def list_uploaded_notices():
+def list_uploaded_notices(x_admin_key: Optional[str] = Header(None)):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
     UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
     files = sorted(UPLOADED_NOTICES_DIR.glob("*.md"), reverse=True)
     notices = []
@@ -425,7 +428,10 @@ def _safe_notice_path(filename: str) -> Path:
 
 
 @app.get("/api/notices/{filename}")
-def get_notice_content(filename: str):
+def get_notice_content(filename: str, x_admin_key: Optional[str] = Header(None)):
+    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+
     target = _safe_notice_path(filename)
     content = target.read_text(encoding="utf-8", errors="ignore")
     first_line = content.splitlines()[0] if content else filename
@@ -605,6 +611,7 @@ async def upload_notice(
     title: Optional[str] = Form(None),
     category: Optional[str] = Form("Notice"),
     session: Optional[str] = Form(None),
+    note: Optional[str] = Form(None),
     x_admin_key: Optional[str] = Header(None),
 ):
     if ADMIN_KEY and x_admin_key != ADMIN_KEY:
@@ -684,6 +691,10 @@ async def upload_notice(
             )
     else:
         extracted_text = raw_bytes.decode("utf-8", errors="ignore").strip()
+
+    extra_note = (note or "").strip()
+    if extra_note:
+        extracted_text = f"## Admin Note / Additional Context\n\n{extra_note}\n\n---\n\n{extracted_text}"
 
     session_tag = (session or "").strip()
     norm_body = re.sub(r"\s+", " ", extracted_text.lower()).strip()
