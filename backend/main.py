@@ -2,6 +2,10 @@ import csv
 import hashlib
 import json
 import re
+import secrets
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -17,7 +21,7 @@ try:
     from PyPDF2 import PdfReader
 except ImportError:
     PdfReader = None
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -25,6 +29,7 @@ from pydantic import BaseModel
 from config import (
     ADMIN_KEY,
     AGENTROUTER_API_KEY,
+    ALLOWED_ORIGINS,
     DATA_DIR,
     GEMINI_API_KEY,
     GOOGLE_SHEET_WEBHOOK_URL,
@@ -44,11 +49,38 @@ app = FastAPI(title="REC Bijnor High-Accuracy Chatbot API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "x-admin-key"],
 )
+
+_rate_lock = threading.Lock()
+_rate_buckets: Dict[str, deque] = defaultdict(deque)
+
+
+def _check_rate_limit(request: Request, bucket: str, max_requests: int, window_sec: int = 60) -> None:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = forwarded or (request.client.host if request.client else "unknown")
+    key = f"{bucket}:{client_ip}"
+    now = time.monotonic()
+    with _rate_lock:
+        dq = _rate_buckets[key]
+        while dq and now - dq[0] > window_sec:
+            dq.popleft()
+        if len(dq) >= max_requests:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests. Please wait a minute and try again.",
+            )
+        dq.append(now)
+
+
+def _require_admin(x_admin_key: Optional[str]) -> None:
+    if not ADMIN_KEY:
+        raise HTTPException(status_code=503, detail="Server ADMIN_KEY is not configured.")
+    if not x_admin_key or not secrets.compare_digest(x_admin_key, ADMIN_KEY):
+        raise HTTPException(status_code=401, detail="Invalid or missing Admin Key.")
 
 pull_uploaded_notices_from_github(UPLOADED_NOTICES_DIR)
 rag = HybridRAGEngine()
@@ -81,7 +113,8 @@ def health():
 
 
 @app.post("/api/reload-kb")
-def reload_kb():
+def reload_kb(x_admin_key: Optional[str] = Header(None)):
+    _require_admin(x_admin_key)
     stats = rag.reload_index()
     return {"status": "reloaded", "kb_stats": stats}
 
@@ -156,10 +189,13 @@ def build_contextual_query(query: str, history: List[Dict[str, str]]) -> str:
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-def chat(req: ChatRequest):
+def chat(req: ChatRequest, request: Request):
+    _check_rate_limit(request, "chat", max_requests=25, window_sec=60)
     query = req.message.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    if len(query) > 2000:
+        raise HTTPException(status_code=400, detail="Message is too long (max 2000 characters).")
 
     conv_reply = handle_conversational_intent(query)
     if conv_reply is not None:
@@ -219,15 +255,22 @@ class FeedbackRequest(BaseModel):
     email: Optional[str] = ""
 
 
+def _safe_csv_cell(val: str) -> str:
+    if val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
 @app.post("/api/feedback")
-def submit_feedback(req: FeedbackRequest):
+def submit_feedback(req: FeedbackRequest, request: Request):
+    _check_rate_limit(request, "feedback", max_requests=10, window_sec=60)
     ftype = req.feedback_type.strip().lower()
     if ftype not in {"normal", "wrong_answer"}:
         raise HTTPException(status_code=400, detail="Invalid feedback type.")
 
-    ftext = (req.feedback_text or "").strip()
-    qtext = (req.question or "").strip()
-    rtext = (req.bot_response or "").strip()
+    ftext = (req.feedback_text or "").strip()[:4000]
+    qtext = (req.question or "").strip()[:2000]
+    rtext = (req.bot_response or "").strip()[:4000]
 
     if ftype == "normal" and not ftext:
         raise HTTPException(status_code=400, detail="Please enter your feedback.")
@@ -238,10 +281,10 @@ def submit_feedback(req: FeedbackRequest):
         )
 
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    name = (req.name or "").strip()
-    email = (req.email or "").strip()
+    name = (req.name or "").strip()[:120]
+    email = (req.email or "").strip()[:160]
 
-    # Save local CSV backup
+    # Save local CSV backup (neutralizing formula prefixes)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "feedback_log.csv"
     write_header = not csv_path.exists()
@@ -249,7 +292,15 @@ def submit_feedback(req: FeedbackRequest):
         writer = csv.writer(f)
         if write_header:
             writer.writerow(["Timestamp", "Type", "Name", "Email", "Feedback", "Question", "Bot_Response"])
-        writer.writerow([timestamp, ftype, name, email, ftext, qtext, rtext])
+        writer.writerow([
+            timestamp,
+            ftype,
+            _safe_csv_cell(name),
+            _safe_csv_cell(email),
+            _safe_csv_cell(ftext),
+            _safe_csv_cell(qtext),
+            _safe_csv_cell(rtext),
+        ])
 
     sheet_synced = False
     if GOOGLE_SHEET_WEBHOOK_URL:
@@ -307,8 +358,7 @@ def _safe_kb_md_path(rel_path: str) -> Path:
 
 @app.post("/api/admin/propose-fix")
 def propose_fix(req: ProposeFixRequest, x_admin_key: Optional[str] = Header(None)):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     instruction = req.instruction.strip()
     if len(instruction) < 5:
@@ -361,8 +411,7 @@ def propose_fix(req: ProposeFixRequest, x_admin_key: Optional[str] = Header(None
 
 @app.post("/api/admin/apply-fix")
 def apply_fix(req: ApplyFixRequest, x_admin_key: Optional[str] = Header(None)):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     if not req.changes:
         raise HTTPException(status_code=400, detail="No changes provided.")
@@ -401,8 +450,7 @@ def apply_fix(req: ApplyFixRequest, x_admin_key: Optional[str] = Header(None)):
 
 @app.get("/api/notices")
 def list_uploaded_notices(x_admin_key: Optional[str] = Header(None)):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
     files = sorted(UPLOADED_NOTICES_DIR.glob("*.md"), reverse=True)
@@ -429,8 +477,7 @@ def _safe_notice_path(filename: str) -> Path:
 
 @app.get("/api/notices/{filename}")
 def get_notice_content(filename: str, x_admin_key: Optional[str] = Header(None)):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     target = _safe_notice_path(filename)
     content = target.read_text(encoding="utf-8", errors="ignore")
@@ -452,8 +499,7 @@ def update_notice_content(
     req: UpdateNoticeRequest,
     x_admin_key: Optional[str] = Header(None),
 ):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     target = _safe_notice_path(filename)
     new_content = req.content.strip()
@@ -481,8 +527,7 @@ def delete_notice(
     filename: str,
     x_admin_key: Optional[str] = Header(None),
 ):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     target = _safe_notice_path(filename)
     target.unlink()
@@ -537,8 +582,7 @@ def upload_text_notice(
     req: TextUploadRequest,
     x_admin_key: Optional[str] = Header(None),
 ):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     extracted_text = req.content.strip()
     if len(extracted_text) < 15:
@@ -614,8 +658,7 @@ async def upload_notice(
     note: Optional[str] = Form(None),
     x_admin_key: Optional[str] = Header(None),
 ):
-    if ADMIN_KEY and x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=401, detail="Invalid Admin Key.")
+    _require_admin(x_admin_key)
 
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided.")
@@ -631,6 +674,8 @@ async def upload_notice(
     raw_bytes = await file.read()
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw_bytes) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File size exceeds 15 MB limit.")
 
     UPLOADED_NOTICES_DIR.mkdir(parents=True, exist_ok=True)
     pdfs_dir = KB_DIR / "pdfs"

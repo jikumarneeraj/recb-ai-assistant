@@ -927,12 +927,13 @@ export default function App() {
               )}
 
               <label>
-                Admin Key (Only if configured in backend/.env)
+                Admin Key (Required)
                 <input
                   type="password"
-                  placeholder="Leave blank if not set"
+                  placeholder="Enter admin key"
                   value={adminKey}
                   onChange={(e) => setAdminKey(e.target.value)}
+                  required
                 />
               </label>
 
@@ -983,12 +984,13 @@ export default function App() {
               </label>
 
               <label>
-                Admin Key (Required if configured)
+                Admin Key (Required)
                 <input
                   type="password"
                   placeholder="Enter admin key"
                   value={fixAdminKey}
                   onChange={(e) => setFixAdminKey(e.target.value)}
+                  required
                 />
               </label>
 
